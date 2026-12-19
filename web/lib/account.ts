@@ -40,6 +40,13 @@ export function ensureKey(): Hex {
   return pk;
 }
 
+export function regenSlotKey(slot: Slot): Hex {
+  const pk = generatePrivateKey();
+  localStorage.setItem(KEYS[slot], pk);
+  emit();
+  return pk;
+}
+
 export function setSlot(slot: Slot) {
   ensureSlotKey(slot);
   localStorage.setItem(SLOT_KEY, slot);

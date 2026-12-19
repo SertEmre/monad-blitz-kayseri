@@ -21,7 +21,7 @@ const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short
 
 export function LoanView({ id }: { id: number }) {
   const acc = useAccount();
-  const { data, error, refresh } = usePoll(
+  const { data, error, errorCode, refresh } = usePoll(
     acc && KEFALET_ADDRESS ? () => loadLoan(id, acc.address) : null,
     acc && KEFALET_ADDRESS ? `${id}:${acc.address}` : "",
   );
@@ -30,10 +30,16 @@ export function LoanView({ id }: { id: number }) {
   const [busy, setBusy] = useState(false);
 
   if (!KEFALET_ADDRESS) return <p className="note note-warn">Kontrat adresi ayarlanmadı.</p>;
+  if (errorCode === "unknown-loan" && !data) return (
+    <div className="space-y-4">
+      <p role="alert" className="note note-warn">Böyle bir kredi yok.</p>
+      <Link href="/" className="btn-quiet inline-flex">Ana sayfaya dön</Link>
+    </div>
+  );
   if (!data || !acc) return (
     <div className="space-y-4">
       <Skeleton className="h-40" />
-      {error && <ErrorNote raw={error} short={error.includes("UnknownLoan") ? "Böyle bir kredi yok." : "Okunuyor… ağ yoğun olabilir, birazdan tekrar denenecek."} className="note note-warn" />}
+      {error && <ErrorNote raw={error} short="Okunuyor… ağ yoğun olabilir, birazdan tekrar denenecek." className="note note-warn" />}
     </div>
   );
 
