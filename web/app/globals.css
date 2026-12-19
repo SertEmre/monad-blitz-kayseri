@@ -189,3 +189,11 @@ details[open] > summary .chev { transform: rotate(180deg); }
 /* cetvel: yalnız transform geçişi */
 .ruler-fill, .ruler-move { transition: transform 160ms linear; }
 @media (prefers-reduced-motion: reduce) { .ruler-fill, .ruler-move { transition: none; } }
+
+/* kahraman görseli (kefalet bağı): kutu her durumda aynı yeri kaplar, 3D ya da SVG içine oturur */
+.hero-art { position: relative; width: 100%; max-width: 200px; height: 80px; margin: 0 0 1.5rem; pointer-events: none; }
+.hero-art-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (min-width: 641px) { .hero-art { max-width: none; height: 176px; margin: -1.5rem 0 0.5rem; } }
+@media (min-width: 1180px) {
+  .hero-art { position: absolute; margin: 0; top: -40px; left: calc(100% + 8px); width: min(560px, calc((100vw - 640px) / 2 - 24px)); height: 480px; }
+}
