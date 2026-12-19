@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 /*
-  Kefalet tasarım sistemi (Yön A: koyu, hassas, terminal).
-  Zemin ve metin tek grafit rampasından; tek vurgu "buz" (yalnız ms sayacı, odak, seçili sayı);
-  durum renkleri yalnız anlam taşır (ödendi / temerrüt / bekliyor).
+  Kefalet tasarım sistemi v3: sakin, kesin, güven veren.
+  Zemin ve metin tek grafit rampasından; tek vurgu "buz" (yalnız onay süresi, seçili durum, odak).
+  Durum renkleri yalnız anlam taşır (ödendi / temerrüt / bekliyor). Derinlik gölgeden değil yüzey adımından.
 */
 :root {
   color-scheme: dark;
@@ -12,16 +12,18 @@
   --bg: #0f1113;
   --surface: #15181b;
   --raised: #1c2024;
-  --line: rgb(230 234 238 / 0.08);
-  --line-strong: rgb(230 234 238 / 0.16);
+  --overlay: #22272c;
+  --line: rgb(230 234 238 / 0.07);
+  --line-strong: rgb(230 234 238 / 0.14);
 
   /* metin rolleri: birincil / ikincil / sessiz (hepsi zeminde >= 4.5:1) */
-  --text: #e6e8eb;
-  --text-2: #a4abb3;
-  --text-3: #858d96;
+  --text: #e8eaed;
+  --text-2: #a7aeb6;
+  --text-3: #868e97;
 
   /* tek vurgu */
   --accent: #8ec5ff;
+  --accent-soft: rgb(142 197 255 / 0.12);
 
   /* anlamlı durumlar */
   --paid: #63c48f;
@@ -31,10 +33,10 @@
   --default-bg: rgb(242 122 110 / 0.1);
   --pending-bg: rgb(226 179 87 / 0.1);
 
-  /* köşe dili: kontrol 8, kart 12, panel 16 (iç = dış - dolgu) */
-  --r-control: 8px;
-  --r-card: 12px;
-  --r-panel: 16px;
+  /* köşe dili: kontrol 10, kart 14, panel 20 (iç = dış - dolgu) */
+  --r-control: 10px;
+  --r-card: 14px;
+  --r-panel: 20px;
 
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
@@ -43,12 +45,14 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
+  --color-overlay: var(--overlay);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-text-3: var(--text-3);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-paid: var(--paid);
   --color-default: var(--default);
   --color-pending: var(--pending);
@@ -61,7 +65,7 @@
   --font-sans: var(--font-plex), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  /* tip ölçeği: 12 / 13 / 15 / 18 / 24 / 36 / 56; ms sayacı ayrıca clamp ile */
+  /* tip ölçeği: 12 / 13 / 15 / 18 / 24 / 36 / 56 */
   --text-cap: 0.75rem;
   --text-cap--line-height: 1rem;
   --text-small: 0.8125rem;
@@ -91,13 +95,14 @@ body {
 h1, h2, h3 { font-weight: 500; text-wrap: balance; }
 h1 { letter-spacing: -0.02em; }
 p { text-wrap: pretty; }
-/* sayılar: grotesk + tabular (MON, itibar); adres/hash ve ms sayacı mono */
+/* sayılar: grotesk + tabular (MON, itibar); adres/hash ve ms sayısı mono */
 .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 .hex { font-family: var(--font-geist-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .ms-figure { font-family: var(--font-geist-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; font-weight: 500; letter-spacing: -0.04em; line-height: 0.9; }
 ::selection { background: rgb(142 197 255 / 0.3); }
 
-/* yüzeyler: derinlik gölgeden değil yüzey adımı + kıl çizgiden */
+@layer components {
+/* yüzeyler */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
 
@@ -105,59 +110,82 @@ p { text-wrap: pretty; }
 .field {
   width: 100%; min-height: 44px; border-radius: var(--r-control);
   border: 1px solid var(--line-strong); background: var(--bg); color: var(--text);
-  padding: 0.625rem 0.75rem; font-size: 1rem;
-  transition: border-color 150ms var(--ease);
+  padding: 0.625rem 0.875rem; font-size: 1rem;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
 }
-.field:hover { border-color: rgb(230 234 238 / 0.28); }
+.field:hover { border-color: rgb(230 234 238 / 0.24); }
 .field:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .field[aria-invalid="true"] { border-color: var(--default); }
 select.field { background-color: var(--bg); color: var(--text); }
 .field::placeholder { color: var(--text-3); }
+input[type="number"].no-spin::-webkit-inner-spin-button, input[type="number"].no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"].no-spin { -moz-appearance: textfield; appearance: textfield; }
 
-/* butonlar: birincil = kırık beyaz zemin + koyu metin (renk ms sayacına saklı) */
-.btn, .btn-danger, .btn-quiet {
+/* büyük tutar girişi (sihirbaz 1. adım) */
+.amount-input {
+  width: 100%; min-width: 0; background: transparent; border: 0; color: var(--text);
+  font-size: clamp(48px, 7vw, 72px); line-height: 1.1; font-weight: 500; letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums; padding: 0; caret-color: var(--accent);
+}
+.amount-input:focus-visible { outline: none; }
+.amount-wrap { border-bottom: 1px solid var(--line-strong); transition: border-color 150ms var(--ease); }
+.amount-wrap:focus-within { border-color: var(--accent); }
+.amount-wrap[data-invalid="true"] { border-color: var(--default); }
+
+/* butonlar: birincil = kırık beyaz zemin + koyu metin (renk onay süresine saklı) */
+.btn, .btn-danger, .btn-quiet, .btn-soft {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   min-height: 44px; border-radius: var(--r-control);
-  font-weight: 500; font-size: 0.9375rem; padding: 0.5rem 1.125rem;
-  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), transform 100ms var(--ease);
+  font-weight: 500; font-size: 0.9375rem; padding: 0.5rem 1.125rem; white-space: nowrap;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), opacity 150ms var(--ease), transform 120ms var(--ease);
 }
 .btn { background: var(--text); color: var(--bg); }
 .btn:hover:not(:disabled) { background: #ffffff; }
 .btn-danger { background: var(--default); color: #1d0b09; }
 .btn-danger:hover:not(:disabled) { background: #f6958b; }
+.btn-soft { background: var(--raised); color: var(--text); border: 1px solid var(--line); }
+.btn-soft:hover:not(:disabled) { background: var(--overlay); border-color: var(--line-strong); }
 .btn-quiet { border: 1px solid var(--line-strong); background: transparent; color: var(--text); padding: 0.5rem 0.875rem; font-size: 0.875rem; }
-.btn-quiet:hover:not(:disabled) { background: var(--raised); border-color: rgb(230 234 238 / 0.28); }
-.btn:active:not(:disabled), .btn-danger:active:not(:disabled), .btn-quiet:active:not(:disabled) { transform: scale(0.98); }
-.btn:disabled, .btn-danger:disabled, .btn-quiet:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-quiet:hover:not(:disabled) { background: var(--raised); border-color: rgb(230 234 238 / 0.24); }
+.btn:active:not(:disabled), .btn-danger:active:not(:disabled), .btn-quiet:active:not(:disabled), .btn-soft:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled, .btn-danger:disabled, .btn-quiet:disabled, .btn-soft:disabled { opacity: 0.4; cursor: not-allowed; }
+.link { color: var(--text-2); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; transition: color 150ms var(--ease); }
+.link:hover { color: var(--text); text-decoration-color: var(--text-3); }
 
-button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+}
+
+button:focus-visible, a:focus-visible, summary:focus-visible, [role="tab"]:focus-visible, [role="radio"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 100; background: var(--text); color: var(--bg); padding: 0.5rem 1rem; border-radius: var(--r-control); }
 
+@layer components {
 /* bilgi kutuları */
 .note { border-radius: var(--r-control); border: 1px solid; padding: 0.75rem 1rem; font-size: 0.875rem; line-height: 1.375rem; }
-.note-warn { border-color: rgb(226 179 87 / 0.35); background: var(--pending-bg); color: #f0d49c; }
-.note-bad { border-color: rgb(242 122 110 / 0.35); background: var(--default-bg); color: #f8b9b1; }
-.note-ok { border-color: rgb(99 196 143 / 0.35); background: var(--paid-bg); color: #a9e2c3; }
+.note-warn { border-color: rgb(226 179 87 / 0.3); background: var(--pending-bg); color: #f0d49c; }
+.note-bad { border-color: rgb(242 122 110 / 0.3); background: var(--default-bg); color: #f8b9b1; }
+.note-ok { border-color: rgb(99 196 143 / 0.3); background: var(--paid-bg); color: #a9e2c3; }
 
-details > summary { list-style: none; }
+}
+
+details > summary { list-style: none; cursor: pointer; }
 details > summary::-webkit-details-marker { display: none; }
+details[open] > summary .chev { transform: rotate(180deg); }
+.chev { transition: transform 200ms var(--ease); }
 
 /* yükleniyor: yalnız hareket izinliyse yavaş ton değişimi */
-.skeleton { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+@layer components { .skeleton { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); } }
 @media (prefers-reduced-motion: no-preference) {
   .skeleton { animation: breathe 1.6s var(--ease) infinite alternate; }
-  .rise { animation: rise 320ms var(--ease) both; }
 }
 @keyframes breathe { from { opacity: 0.55; } to { opacity: 1; } }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* imza: 1 saniyelik cetvel üzerinde onay işareti */
-.ruler-mark { transition: transform 120ms linear; }
+.ruler-mark { transition: left 120ms linear; }
 @media (prefers-reduced-motion: reduce) {
-  .ruler-mark { transition: none; }
+  .ruler-mark, .chev { transition: none; }
   * { scroll-behavior: auto !important; }
 }
 
-/* kahraman ms paneli ekrandaysa (geniş ekran) yüzen makbuz tekrar etmez */
-@media (min-width: 1024px) { body:has([data-speed-hero]) .tx-float { display: none; } }
+/* cetvel: yalnız transform geçişi */
+.ruler-fill, .ruler-move { transition: transform 160ms linear; }
+@media (prefers-reduced-motion: reduce) { .ruler-fill, .ruler-move { transition: none; } }

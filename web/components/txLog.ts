@@ -18,7 +18,7 @@ function push(e: LedgerEntry) {
 export const useLedger = () =>
   useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => entries, () => EMPTY);
 
-// Yalnız tek bir yerde (TxBanner, layout'ta hep monte) çağrılır.
+// Yalnız tek bir yerde (TxToast, layout'ta hep monte) çağrılır.
 export function useRecordLedger(s: TxState) {
   const hash = s.kind === "done" ? s.hash : "";
   const label = s.kind === "done" ? s.label : "";
