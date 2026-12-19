@@ -1,104 +1,152 @@
-# Kefalet
+<div align="center">
 
-*Senet yok, noter yok. Kefilin var.*
+# 🤝 Kefalet
 
-A guarantee-based micro-loan on Monad Testnet. A borrower puts down 15% as collateral, someone who knows them (the guarantor) lends the money, and the contract handles installments, the collateral and the borrower's public track record. Built solo at Monad Blitz Kayseri, 19 Dec 2026.
+**_Senet yok, noter yok. Kefilin var._**
+Guarantee-based micro-loans on Monad. Collateral in a contract, reputation on-chain.
 
-- **Contract:** `0xa3f50a261E836B8572833429469203c4fCd00bC9` on Monad Testnet (chainId 10143) — [MonadVision](https://testnet.monadvision.com/address/0xa3f50a261E836B8572833429469203c4fCd00bC9) · [Sourcify](https://sourcify-api-monad.blockvision.org/v2/contract/10143/0xa3f50a261E836B8572833429469203c4fCd00bC9)
-- **Demo video:** `<VIDEO_LINK>`
+![Monad Testnet](https://img.shields.io/badge/Monad-Testnet%2010143-6E54FF?style=flat-square)
+![Solidity](https://img.shields.io/badge/Solidity-0.8.24-363636?style=flat-square&logo=solidity)
+![Next.js](https://img.shields.io/badge/Next.js-web%20app-000000?style=flat-square&logo=nextdotjs)
+![Foundry](https://img.shields.io/badge/Foundry%20tests-40%2F40%20passing-brightgreen?style=flat-square)
+![Sourcify](https://img.shields.io/badge/Sourcify-verified-2E7D32?style=flat-square)
+![Status](https://img.shields.io/badge/status-hackathon%20prototype-orange?style=flat-square)
 
-## The problem
+[🌐 Live demo](https://kefalet-monad.netlify.app) · [🎬 Video](docs/kefalet-video.mp4) · [📜 Contract](https://testnet.monadvision.com/address/0xa3f50a261E836B8572833429469203c4fCd00bC9) · [✅ Sourcify](https://sourcify-api-monad.blockvision.org/v2/contract/10143/0xa3f50a261E836B8572833429469203c4fCd00bC9)
 
-In Kayseri, like in much of Turkey, small money moves on trust: a shopkeeper lends to a cousin, a friend co-signs for a friend. It works because everyone knows everyone, and it breaks the same way: the lender has no paper, no record, and no leverage except awkwardness. The person who pays back every time gets nothing for it — next time they start from zero. And people who cannot get a bank loan are exactly the ones who rely on this.
+<img src="docs/img/son-onizleme-desk.png" width="620" alt="Kefalet desktop">
+<img src="docs/img/son-onizleme-mob.png" width="190" alt="Kefalet mobile">
 
-Kefalet takes that habit and gives it a spine. The collateral is locked in a contract, not in someone's drawer. Installments are tracked by code. Whoever pays on time builds a record that anyone can read, and that record makes the next loan cheaper.
+</div>
 
-Honest scope: this is a testnet prototype using native MON, not a bank. See [Known limitations](#known-limitations).
+Built solo at **Monad Blitz Kayseri**, 19 Dec 2026. Contract: `0xa3f50a261E836B8572833429469203c4fCd00bC9` (chainId 10143).
 
-## How it works
+## 💡 The idea
 
-1. **Borrower asks** for a loan (e.g. 10 MON, 3 installments) and locks **15% as collateral**. They can name a specific guarantor or leave it open.
-2. **Guarantor funds it** by sending the principal. The borrower receives the principal minus a **2% protocol fee**. Before funding, the guarantor can see the borrower's record: reputation, number of defaults, number of distinct guarantors who have been repaid.
-3. **Borrower repays** in installments, or all at once with one transaction ("Tümünü öde"). Each payment goes straight to the guarantor. Anyone may pay on a borrower's behalf; the credit goes to the borrower.
-4. **When it is fully repaid**, the collateral goes back and the borrower earns **+1 reputation** (only once per guarantor, only for principals ≥ 0.05 MON).
-5. **If a due date plus a short grace period passes** (`max(10 s, interval/10)`), anyone can report the default. The collateral is split **95% to the guarantor, 5% to whoever reported**, and the borrower's reputation drops by 2. The default stays on their public record permanently.
+- Small money in Turkey moves on trust: a cousin lends, a friend co-signs. No paper, no record, no leverage.
+- Kefalet gives that habit a spine: **collateral locked in a contract**, **installments tracked by code**, **a public track record** that makes the next loan cheaper.
+- Honest scope: testnet prototype, native MON, not a bank. See [Known limitations](#known-limitations).
 
-**Price follows reputation:** premium = `max(2%, 10% − 2% × reputation)`. Reputation 0 pays 10%, 1 pays 8%, 2 pays 6%, 3 pays 4%, 4 or more pays 2%. The premium is locked when the loan is requested and is flat (not dependent on the term). A negative reputation does not raise the premium above 10%; the deterrent there is the visible record.
+## 🔄 How it works
 
-## Numbers
+```mermaid
+sequenceDiagram
+    participant B as Borrower
+    participant K as Kefalet contract
+    participant G as Guarantor
+    participant T as Treasury
+    B->>K: request loan + lock 15% collateral
+    G->>K: fund principal (sees borrower record first)
+    K->>B: principal minus 2% fee
+    K->>T: 2% protocol fee
+    loop installments
+        B->>K: repay installment
+        K->>G: pay guarantor
+    end
+    K->>B: collateral returned, reputation +1, premium drops
+    Note over K,G: If a due date plus grace passes, anyone can report default
+    K->>G: 95% of collateral
+    K->>K: 5% to reporter, borrower reputation -2
+```
 
-Loan of **10 MON**, 3 installments (matches `docs/MIMARI_KEFALET.md` §4 and the contract's `quote()`):
+- Premium is locked at request time and is flat.
+- Grace period: `max(10 s, interval/10)`. Reputation +1 only once per guarantor, principal ≥ 0.05 MON.
+- Anyone may pay on a borrower's behalf; credit goes to the borrower.
+
+## 📊 Economics
+
+| Parameter | Value |
+|---|---|
+| Collateral | 15% of principal |
+| Premium | `max(2%, 10% − 2% × reputation)` (rep 0 → 10%, 1 → 8%, 2 → 6%, 3 → 4%, 4+ → 2%) |
+| Protocol fee | 2% of principal |
+| Default split | 95% guarantor / 5% reporter |
+| Reputation | +1 on full repayment, −2 on default |
+
+Example, **10 MON**, 3 installments (matches `docs/MIMARI_KEFALET.md` §4 and `quote()`):
 
 | | Reputation 0 (10%) | Reputation 3 (4%) |
 |---|---|---|
 | Collateral locked | 1.5 | 1.5 |
-| Protocol fee (2% of principal) | 0.2 | 0.2 |
+| Protocol fee | 0.2 | 0.2 |
 | Borrower receives | 9.8 | 9.8 |
 | Premium / total owed | 1.0 / 11.0 | 0.4 / 10.4 |
 | Installment | 3.667 | 3.467 |
-| Happy path: borrower's total cost / guarantor earns | 1.2 / +1.0 | 0.6 / +0.4 |
+| Happy path: borrower cost / guarantor earns | 1.2 / +1.0 | 0.6 / +0.4 |
 | Default after 1 paid installment: guarantor loses / reporter gets / borrower nets | 4.908 / 0.075 / +4.633 | 5.108 / 0.075 / +4.833 |
 
-The demo uses **0.5 MON**: collateral 0.075, fee 0.01, borrower receives 0.49, premium 0.05, total 0.55.
+Demo loan is **0.5 MON**: collateral 0.075, fee 0.01, borrower receives 0.49, premium 0.05, total 0.55. Measured numbers: [`docs/03_TESTNET_LOG.md`](docs/03_TESTNET_LOG.md).
 
-Measured on-chain numbers (send → receipt, gas) are in [`docs/03_TESTNET_LOG.md`](docs/03_TESTNET_LOG.md). Only measured values are quoted here.
+## ⚡ Why Monad
 
-## Why on-chain, why Monad
+- **`eth_sendRawTransactionSync`**: the full receipt comes back in one call, a single-block confirmation.
+- **Live "makbuz: N ms" counter** in the UI, measured from signing to receipt (burner) or submission to receipt (MetaMask). See the testnet log for samples.
+- **Low fees** make small installments worth sending. (A 60 s installment does not strictly need 400 ms blocks; Monad gives us cheap transactions and an instant UI.)
 
-**Why on-chain.** The money is the escrow. A server and a database can show who owes what, but they cannot hold the collateral, pay the guarantor automatically, or keep a record nobody can quietly edit. If a company ran this, every user would have to trust that company with their deposits and their history. The contract replaces that third party, and the record (`profileOf(address)`) is readable by any other app.
+Why on-chain: the money is the escrow. A server cannot hold collateral, pay the guarantor automatically or keep a record nobody can quietly edit. The record is readable by any app via `profileOf(address)`.
 
-**Why Monad.** Low gas makes small installments worth sending, and `eth_sendRawTransactionSync` returns the full receipt in one call, so the screen shows the result of each action immediately. Every action in the UI displays "makbuz: N ms", measured from signing to receipt: sample measurements `<ms>` (see the testnet log). To be straight about it: a 60-second installment does not strictly *need* 400 ms blocks. What Monad gives us here is cheap transactions and an interface that answers instantly.
+## 🖼️ Gallery
 
-## Live deployment
+<p align="center">
+<img src="docs/img/02-acilis-slogan.png" width="32%" alt="Opening">
+<img src="docs/img/09-demo-sicil.png" width="32%" alt="Track record">
+<img src="docs/img/12-demo-temerrut.png" width="32%" alt="Default flow">
+</p>
+
+## 🧱 Tech stack
+
+| Layer | Tech |
+|---|---|
+| Contract | Solidity 0.8.24, Foundry (unit + fuzz tests, balance-conservation fuzz) |
+| Web | Next.js, TypeScript, viem |
+| Wallets | MetaMask (default), in-browser burner wallets ("Hızlı deneme") |
+| Chain | Monad Testnet (10143), Sourcify verification |
+| Hosting | Netlify |
+
+## 🚀 Quick start
+
+Requirements: Foundry ≥ 1.8.0, Node 20+.
+
+```bash
+cd contracts && forge test                 # contract tests
+cd web && npm ci && npm run dev            # http://localhost:3000
+```
+
+Web env (`web/.env.local`): `NEXT_PUBLIC_KEFALET_ADDRESS` (contract address override), `NEXT_PUBLIC_RPC_URLS` (comma-separated RPC list; default official RPC with Ankr fallback).
+
+Deploy (root `.env` with `PRIVATE_KEY` and `TREASURY_ADDRESS`, treasury ≠ deployer):
+
+```bash
+npm ci && bash scripts/deploy-kefalet.sh   # build, deploy, verify on Sourcify, export ABI
+```
+
+**Demo with MetaMask:**
+1. Create two accounts: Borçlu (borrower) and Kefil (guarantor). Same address cannot be both (`SelfGuarantee`).
+2. Fund both from the faucet (`https://blitz.devnads.com` or the official Monad faucet).
+3. Press **"MetaMask'a bağlan"**; the app adds/switches to Monad Testnet.
+4. Borrower: "Kredi al" → request. Switch account in MetaMask, then "Kefil ol" → fund. Switch back to repay.
+5. Every transaction shows a MonadVision link.
+
+**No MetaMask?** Choose **"Hızlı deneme"** for burner wallets (keys in `localStorage`, with export/import).
+
+## 🗂️ Project structure
+
+```
+contracts/   Kefalet.sol + Foundry tests (src/, test/, script/)
+web/         Next.js app (app/, components/, lib/)
+scripts/     deploy-kefalet.sh, export-abi.ts, fund-demo.sh
+docs/        architecture, testnet log, video script, kefalet-video.mp4, img/
+```
+
+## 🔗 Live deployment
 
 | | |
 |---|---|
 | Kefalet | `0xa3f50a261E836B8572833429469203c4fCd00bC9` · [MonadVision](https://testnet.monadvision.com/address/0xa3f50a261E836B8572833429469203c4fCd00bC9) · [Sourcify](https://sourcify-api-monad.blockvision.org/v2/contract/10143/0xa3f50a261E836B8572833429469203c4fCd00bC9) |
 | Deploy tx | [`0xd26dae7629f1606fb8d73922110209f6058a86e621ae9ece7b9284e8b6614664`](https://testnet.monadvision.com/tx/0xd26dae7629f1606fb8d73922110209f6058a86e621ae9ece7b9284e8b6614664) |
-| Loan request tx | `<REQUEST_TX_HASH>` |
-| Fund tx | `<FUND_TX_HASH>` |
-| Repay-all tx | `<REPAY_TX_HASH>` |
-| Report-default tx | `<DEFAULT_TX_HASH>` |
+| Demo transactions (request / fund / repay / default) | Hashes and timings in [`docs/03_TESTNET_LOG.md`](docs/03_TESTNET_LOG.md) |
 
-## Run it locally
-
-Requirements: Foundry ≥ 1.8.0, Node 20+.
-
-```bash
-# contract tests
-cd contracts && forge test
-
-# web app
-cd web && npm ci && npm run dev      # http://localhost:3000
-```
-
-Environment variables for the web app (`web/.env.local`):
-
-| Variable | Meaning |
-|---|---|
-| `NEXT_PUBLIC_KEFALET_ADDRESS` | Deployed contract address (overrides the address in the generated ABI file) |
-| `NEXT_PUBLIC_RPC_URLS` | Comma-separated RPC list; default is the official testnet RPC with an Ankr fallback; the deployed setup lists Ankr, dRPC and Thirdweb first |
-
-Deploy (needs a root `.env` with `PRIVATE_KEY` and `TREASURY_ADDRESS`, where the treasury is a different address from the deployer):
-
-```bash
-npm ci                        # repo root, for the ABI export script
-bash scripts/deploy-kefalet.sh
-```
-
-The script builds, deploys with gas estimate ×1.1, verifies on Sourcify and exports the ABI to `web/lib/`.
-
-### How to demo with MetaMask (default)
-
-1. Install MetaMask. Create **two accounts** in it: one for the borrower (Borçlu), one for the guarantor (Kefil). The same address cannot be both (`SelfGuarantee`).
-2. Load test MON into both from the faucet (`https://blitz.devnads.com` or the official Monad faucet). The guarantor needs principal + gas, the borrower needs 15% collateral + gas.
-3. Open the app and press **"MetaMask'a bağlan"**. If Monad Testnet (chainId 10143) is not in MetaMask, the app asks MetaMask to add it (RPC from `NEXT_PUBLIC_RPC_URLS` plus the official RPC, explorer MonadVision) and to switch to it.
-4. With the borrower account selected, open a request in "Kredi al" and approve it in MetaMask. Switch to the guarantor account **in MetaMask**; the app follows the active account and reloads everything. In "Kefil ol", fund the request. Switch back to pay installments.
-5. Every transaction is signed in MetaMask with real test MON and shows a MonadVision link.
-
-**Quick-try fallback:** in the account sheet choose **"Hızlı deneme"** for the in-browser burner wallets (two keys in `localStorage`, Borçlu/Kefil switch, key export/import). This is also the automatic mode when no MetaMask is installed.
-
-## Known limitations
+## ⚠️ Known limitations
 
 We would rather you read these here than discover them.
 
@@ -114,7 +162,7 @@ We would rather you read these here than discover them.
 - **Open requests never expire.** An old request can still be funded later; the creation time is stored on-chain, but the UI does not yet expire or flag old requests.
 - **Testnet, unaudited.** Hackathon contract, no formal audit.
 
-## Disclosed Earlier Work
+## 📎 Disclosed Earlier Work
 
 The following was created the night before the event and contains **no product logic**; it is only scaffolding:
 
@@ -124,6 +172,6 @@ The following was created the night before the event and contains **no product l
 
 Everything else — the Kefalet contract and its tests, the web app, the deploy scripts and the demo — was written during Monad Blitz Kayseri on 19 Dec 2026 (see `git log`: the first Kefalet-related commit is `09fe263`, 13:50). Standard open-source libraries (viem, Next.js, Foundry, etc.) are used as dependencies.
 
-## Team and tools
+## 🤖 AI usage
 
-Solo entry (Emre). The code was written with **Claude Code**, using several Claude agents with separate roles (architecture and critique, contract, frontend, docs/QA) coordinated by one orchestrating session. Each agent's work was reviewed by a different agent, and the contract has a Foundry test suite (unit and fuzz tests, including a balance-conservation fuzz). The product idea, decisions and demo are Emre's. Documentation of the process is in `docs/`.
+Solo entry (Emre). Code written with **Claude Code**: several Claude agents with separate roles (architecture and critique, contract, frontend, docs/QA) coordinated by one orchestrating session, each reviewed by a different agent. Product idea, decisions and demo are Emre's. Process docs are in `docs/`.
