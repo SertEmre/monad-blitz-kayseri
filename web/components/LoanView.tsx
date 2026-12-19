@@ -4,13 +4,20 @@ import { useEffect, useState } from "react";
 import { parseEther } from "viem";
 import { useAccount } from "@/lib/account";
 import { addrUrl } from "@/lib/chain";
-import { dur, KEFALET_ADDRESS, loadLoan, mon, nowSec, S, same, short, ZERO } from "@/lib/kefalet";
+import { dur, KEFALET_ADDRESS, loadLoan, mon, nowSec, S, same, short, ZERO, type Loan, type Profile } from "@/lib/kefalet";
 import { sendKefalet } from "@/lib/tx";
 import { usePoll } from "@/lib/usePoll";
 import { ErrorNote } from "./ErrorNote";
 import { AccountCard } from "./AccountCard";
-import { StatusTag } from "./Home";
 import { Steps } from "./Steps";
+import { Installments, Skeleton, StatusTag } from "./ui";
+
+type Fn = "fundLoan" | "cancelRequest" | "payInstallment" | "repayAll" | "reportDefault" | "withdraw";
+type Act = (label: string, fn: Fn, args: unknown[], value?: bigint) => void;
+
+// Gaz payı: tutar + küçük tampon yoksa uyar ve kilitle.
+const GAS_BUFFER = parseEther("0.01");
+const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export function LoanView({ id }: { id: number }) {
   const acc = useAccount();
@@ -22,81 +29,121 @@ export function LoanView({ id }: { id: number }) {
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   const [busy, setBusy] = useState(false);
 
-  if (!KEFALET_ADDRESS) return <p className="rounded border border-gold bg-[#f6ecd0] p-3 text-sm text-[#4a3a0c]">Kontrat adresi ayarlanmadı.</p>;
-  if (!data || !acc) return <div className="space-y-3"><div className="sheet h-32 animate-pulse" aria-label="Yükleniyor" />{error && <ErrorNote raw={error} short={error.includes("UnknownLoan") ? "Böyle bir kredi yok." : "Okunuyor… ağ yoğun olabilir, birazdan tekrar denenecek."} className="text-sm font-medium text-[#4a3a0c]" />}</div>;
+  if (!KEFALET_ADDRESS) return <p className="note note-warn">Kontrat adresi ayarlanmadı.</p>;
+  if (!data || !acc) return (
+    <div className="space-y-4">
+      <Skeleton className="h-40" />
+      {error && <ErrorNote raw={error} short={error.includes("UnknownLoan") ? "Böyle bir kredi yok." : "Okunuyor… ağ yoğun olabilir, birazdan tekrar denenecek."} className="note note-warn" />}
+    </div>
+  );
 
-  const { loan: l, profile: p, clock } = data;
-  const isBorrower = same(l.borrower, acc.address);
-  const now = nowSec(clock);
-  const act = async (label: string, fn: "fundLoan" | "cancelRequest" | "payInstallment" | "repayAll" | "reportDefault" | "withdraw", args: unknown[], value = 0n) => {
+  const act: Act = async (label, fn, args, value = 0n) => {
     setBusy(true);
     await sendKefalet(acc, label, fn, args, value);
     setBusy(false);
     refresh();
   };
-  const bid = BigInt(id);
-  const canFund = l.status === S.Requested && !isBorrower && (same(l.designated, ZERO) || same(l.designated, acc.address));
-  const remaining = l.totalDue - l.repaid;
-  const left = data.nextDue - now;
-  const interval = Number(l.interval);
-  const fundedAt = Number(l.fundedAt);
-
-  // Gaz payı: tutar + küçük tampon yoksa uyar ve kilitle.
-  const GAS_BUFFER = parseEther("0.01");
-  const lowFund = data.balance < l.principal + GAS_BUFFER;
-  const lowPay = data.balance < data.due + GAS_BUFFER;
-  const lowRepayAll = data.balance < remaining + GAS_BUFFER;
-  const step: 1 | 2 | 3 = l.status === S.Requested ? 2 : l.status === S.Cancelled ? 1 : 3;
-  const outcome = l.status === S.Repaid ? "repaid" : l.status === S.Defaulted ? "defaulted" : l.status === S.Cancelled ? "cancelled" : undefined;
-  const warn = "rounded border border-gold bg-[#f6ecd0] p-3 text-sm text-[#4a3a0c]";
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
-      <div className="min-w-0 space-y-6">
-        <Link href="/" className="inline-block text-sm text-muted underline underline-offset-2">← Tüm krediler</Link>
-        <section aria-label="Kredi özeti">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-3xl sm:text-4xl">Kredi <span className="num">#{id}</span> · <span className="num">{mon(l.principal)} MON</span></h1>
+    <LoanDetailView
+      id={id} loan={data.loan} profile={data.profile} me={acc.address} now={nowSec(data.clock)} nextDue={data.nextDue}
+      due={data.due} defaultable={data.defaultable} pending={data.pending} balance={data.balance} busy={busy} onAct={act}
+      aside={<AccountCard balance={data.balance} />}
+    />
+  );
+}
+
+export function LoanDetailView({ id, loan: l, profile: p, me, now, nextDue, due, defaultable, pending, balance, busy, onAct, aside }: {
+  id: number; loan: Loan; profile: Profile; me: string; now: number; nextDue: number; due: bigint; defaultable: boolean;
+  pending: bigint; balance: bigint; busy: boolean; onAct: Act; aside?: React.ReactNode;
+}) {
+  const isBorrower = same(l.borrower, me);
+  const bid = BigInt(id);
+  const canFund = l.status === S.Requested && !isBorrower && (same(l.designated, ZERO) || same(l.designated, me));
+  const remaining = l.totalDue - l.repaid;
+  const left = nextDue - now;
+  const interval = Number(l.interval);
+  const fundedAt = Number(l.fundedAt);
+  const lowFund = balance < l.principal + GAS_BUFFER;
+  const lowPay = balance < due + GAS_BUFFER;
+  const lowRepayAll = balance < remaining + GAS_BUFFER;
+  const step: 1 | 2 | 3 = l.status === S.Requested ? 2 : l.status === S.Cancelled ? 1 : 3;
+  const outcome = l.status === S.Repaid ? "repaid" : l.status === S.Defaulted ? "defaulted" : l.status === S.Cancelled ? "cancelled" : undefined;
+  const guarantor = same(l.guarantor, ZERO)
+    ? (same(l.designated, ZERO) ? "henüz yok" : `bekleniyor: ${short(l.designated)}`)
+    : `${short(l.guarantor)}${same(l.guarantor, me) ? " (sen)" : ""}`;
+
+  return (
+    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(400px,480px)]">
+      <div className="min-w-0 space-y-8">
+        <Link href="/" className="inline-flex min-h-9 items-center gap-2 text-small text-text-2 hover:text-text">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          Tüm krediler
+        </Link>
+
+        <section aria-labelledby="kredi-baslik" className="space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 id="kredi-baslik" className="text-body font-medium text-text-2">Kredi <span className="num">#{id}</span></h1>
+              <p className="num mt-2 text-[clamp(44px,5vw,64px)] font-medium leading-none tracking-[-0.03em] text-text">
+                {mon(l.principal)}<span className="ml-3 text-title font-normal tracking-normal text-text-3">MON</span>
+              </p>
+            </div>
             <StatusTag status={l.status} />
           </div>
-          <div className="mt-4"><Steps current={step} outcome={outcome} /></div>
+          <Steps current={step} outcome={outcome} />
         </section>
 
-        <section className="sheet sheet-pad">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <Kv k="Borçlu" v={<a className="num underline underline-offset-2" href={addrUrl(l.borrower)} target="_blank" rel="noreferrer">{short(l.borrower)}{isBorrower && " (sen)"}</a>} />
-            <Kv k="Kefil" v={same(l.guarantor, ZERO) ? (same(l.designated, ZERO) ? "henüz yok" : `bekleniyor: ${short(l.designated)}`) : `${short(l.guarantor)}${same(l.guarantor, acc.address) ? " (sen)" : ""}`} />
-            <Kv k="Teminat (%15)" v={`${mon(l.collateral)} MON`} />
-            <Kv k="Prim" v={`%${l.premiumBps / 100} · ${mon(l.premium)} MON`} />
-            <Kv k="Toplam borç" v={`${mon(l.totalDue)} MON`} />
-            <Kv k="Ödenen" v={`${mon(l.repaid)} MON · ${l.paidCount}/${l.installments}`} />
-          </dl>
-        </section>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <section className="panel p-6" aria-labelledby="kosullar">
+            <h2 id="kosullar" className="text-small font-medium text-text-2">Koşullar</h2>
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-small">
+              <Kv k="Borçlu" v={<a className="hex underline decoration-line-strong underline-offset-4 hover:decoration-text-2" href={addrUrl(l.borrower)} target="_blank" rel="noreferrer">{short(l.borrower)}{isBorrower && " (sen)"}</a>} />
+              <Kv k="Kefil" v={<span className="hex">{guarantor}</span>} />
+              <Kv k="Teminat (%15)" v={`${mon(l.collateral)} MON`} />
+              <Kv k="Prim" v={`%${l.premiumBps / 100}  ${mon(l.premium)} MON`} />
+              <Kv k="Toplam borç" v={`${mon(l.totalDue)} MON`} />
+              <Kv k="Ödenen" v={`${mon(l.repaid)} MON`} />
+            </dl>
+            <div className="mt-5 border-t border-line pt-4">
+              <Installments paid={l.paidCount} total={l.installments} on={l.status !== S.Requested && l.status !== S.Cancelled} bad={l.status === S.Defaulted} />
+            </div>
+          </section>
 
-        <section className={`rounded-md border p-5 ${p.defaultedCount > 0 ? "border-stamp bg-[#f7e4df]" : "border-rule bg-card"}`}>
-          <h2 className="text-lg">Borçlunun sicili</h2>
-          <div className="mt-3 flex items-end gap-6">
-            <div><div className="text-sm text-muted">İtibar puanı</div><div className="num text-5xl font-semibold leading-none text-seal">{p.rep}</div></div>
-            <Stat k="Temerrüt" v={String(p.defaultedCount)} bad={p.defaultedCount > 0} />
-            <Stat k="Farklı kefil" v={String(p.uniqueGuarantors)} />
-          </div>
-          <p className="mt-3 text-xs text-muted">{p.repaidCount} kredi ödedi · toplam {mon(p.borrowedTotal)} MON borçlandı. Sicil zincirde, silinmez.</p>
-        </section>
+          <section className={`panel p-6 ${p.defaultedCount > 0 ? "border-default/40" : ""}`} aria-labelledby="sicil">
+            <h2 id="sicil" className="text-small font-medium text-text-2">Borçlunun sicili</h2>
+            <dl className="mt-4 grid grid-cols-3 gap-4">
+              <Stat k="İtibar" v={String(p.rep)} big />
+              <Stat k="Temerrüt" v={String(p.defaultedCount)} tone={p.defaultedCount > 0 ? "text-default" : "text-text"} />
+              <Stat k="Farklı kefil" v={String(p.uniqueGuarantors)} />
+            </dl>
+            <p className="mt-5 border-t border-line pt-4 text-small text-text-3">{p.repaidCount} kredi ödedi, toplam {mon(p.borrowedTotal)} MON borçlandı. Sicil zincirde, silinmez.</p>
+          </section>
+        </div>
 
         {l.status === S.Active && (
-          <section className="sheet sheet-pad">
-            <h2 className="text-lg">Taksit takvimi</h2>
-            <div className={`mt-1 text-sm ${left < 0 ? "font-semibold text-stamp" : "text-muted"}`}>
-              {left >= 0 ? `Sıradaki taksite ${dur(left)} var · ${mon(data.due)} MON` : `Vade ${dur(left)} önce geçti${data.defaultable ? " — temerrüt bildirilebilir" : " — ek süre işliyor"}`}
+          <section className="panel p-6" aria-labelledby="takvim">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 id="takvim" className="text-small font-medium text-text-2">Taksit takvimi</h2>
+              <p className={`text-body ${left < 0 ? "font-medium text-default" : "text-text"}`}>
+                {left >= 0
+                  ? <>Sıradaki taksite <span className="num">{dur(left)}</span> var, <span className="num">{mon(due)} MON</span></>
+                  : <>Vade <span className="num">{dur(left)}</span> önce geçti{defaultable ? ", temerrüt bildirilebilir" : ", ek süre işliyor"}</>}
+              </p>
             </div>
-            <ol className="mt-3 divide-y divide-rule text-sm">
+            <ol className="mt-4 divide-y divide-line text-small">
               {Array.from({ length: l.installments }, (_, i) => {
                 const at = fundedAt + (i + 1) * interval;
                 const paid = i < l.paidCount;
+                const next = i === l.paidCount;
                 return (
-                  <li key={i} className="flex justify-between py-1.5">
-                    <span><span className={paid ? "font-semibold text-seal" : "text-muted"}>{paid ? "Ödendi" : "Bekliyor"}</span> · {i + 1}. taksit</span>
-                    <span className="num text-xs text-muted">{paid ? "" : new Date(at * 1000).toLocaleString("tr-TR")}</span>
+                  <li key={i} className="grid grid-cols-[88px_1fr_auto] items-center gap-4 py-2.5">
+                    <span className="num text-text-3">{i + 1}. taksit</span>
+                    <span className={`inline-flex items-center gap-2 ${paid ? "text-paid" : next ? (left < 0 ? "text-default" : "text-pending") : "text-text-3"}`}>
+                      <span className={`size-1.5 rounded-full ${paid ? "bg-paid" : next ? (left < 0 ? "bg-default" : "bg-pending") : "bg-line-strong"}`} aria-hidden />
+                      {paid ? "Ödendi" : next ? (left < 0 ? "Gecikti" : "Sıradaki") : "Bekliyor"}
+                    </span>
+                    <span className="num text-text-3">{paid ? "" : dateFmt.format(new Date(at * 1000))}</span>
                   </li>
                 );
               })}
@@ -104,30 +151,33 @@ export function LoanView({ id }: { id: number }) {
           </section>
         )}
 
-        <section className="flex flex-wrap gap-2" aria-busy={busy} aria-label="İşlemler">
-          {canFund && <button className="btn" disabled={busy || lowFund} onClick={() => act("Kefil oldun", "fundLoan", [bid], l.principal)}>{busy ? "Gönderiliyor…" : `Kefil ol ve parayı ver (${mon(l.principal)} MON)`}</button>}
-          {isBorrower && l.status === S.Requested && <button className="btn-quiet" disabled={busy} onClick={() => act("Talep iptali", "cancelRequest", [bid])}>Talebi iptal et</button>}
+        <section className="flex flex-wrap gap-3" aria-busy={busy} aria-label="İşlemler">
+          {canFund && <button className="btn" disabled={busy || lowFund} onClick={() => onAct("Kefil oldun", "fundLoan", [bid], l.principal)}>{busy ? "Gönderiliyor…" : `Kefil ol ve parayı ver (${mon(l.principal)} MON)`}</button>}
+          {isBorrower && l.status === S.Requested && <button className="btn-quiet" disabled={busy} onClick={() => onAct("Talep iptali", "cancelRequest", [bid])}>Talebi iptal et</button>}
           {l.status === S.Active && isBorrower && (
             <>
-              <button className="btn" disabled={busy || lowPay} onClick={() => act("Taksit ödemesi", "payInstallment", [bid], data.due)}>{busy ? "Gönderiliyor…" : `Taksiti öde (${mon(data.due)} MON)`}</button>
-              <button className="btn-quiet" disabled={busy || lowRepayAll} onClick={() => act("Tüm borç ödemesi", "repayAll", [bid], remaining)}>Tümünü öde ({mon(remaining)} MON)</button>
+              <button className="btn" disabled={busy || lowPay} onClick={() => onAct("Taksit ödemesi", "payInstallment", [bid], due)}>{busy ? "Gönderiliyor…" : `Taksiti öde (${mon(due)} MON)`}</button>
+              <button className="btn-quiet min-h-11" disabled={busy || lowRepayAll} onClick={() => onAct("Tüm borç ödemesi", "repayAll", [bid], remaining)}>Tümünü öde ({mon(remaining)} MON)</button>
             </>
           )}
-          {l.status === S.Active && data.defaultable && <button className="btn-danger" disabled={busy} onClick={() => act("Temerrüt bildirimi", "reportDefault", [bid])}>Temerrüt bildir</button>}
-          {data.pending > 0n && <button className="btn-quiet" disabled={busy} onClick={() => act("Çekim", "withdraw", [])}>Bekleyen {mon(data.pending)} MON’u çek</button>}
+          {l.status === S.Active && defaultable && <button className="btn-danger" disabled={busy} onClick={() => onAct("Temerrüt bildirimi", "reportDefault", [bid])}>Temerrüt bildir</button>}
+          {pending > 0n && <button className="btn-quiet min-h-11" disabled={busy} onClick={() => onAct("Çekim", "withdraw", [])}>Bekleyen {mon(pending)} MON’u çek</button>}
         </section>
-        {canFund && lowFund && <p role="alert" className={warn}>Bakiyen yetersiz: kefil olmak için {mon(l.principal)} MON + gaz payı (0.01 MON) gerekli, bakiyen {mon(data.balance)} MON.</p>}
-        {l.status === S.Active && isBorrower && lowPay && <p role="alert" className={warn}>Bakiyen bu taksite yetmiyor ({mon(data.due)} MON + gaz payı 0.01 MON gerekli).</p>}
-        {l.status === S.Requested && !canFund && !isBorrower && <p className="text-sm text-muted">Bu talep başka bir kefile ayrılmış.</p>}
-        {l.status === S.Repaid && <p className="rounded border border-seal p-3 text-sm font-medium text-seal">Ödendi. Teminat borçluya döndü, itibar güncellendi.</p>}
-        {l.status === S.Defaulted && <p className="rounded border border-stamp p-3 text-sm font-medium text-stamp">Temerrüde düştü. Teminat kefile geçti, borçlunun sicili kalıcı olarak işaretlendi.</p>}
+        {canFund && lowFund && <p role="alert" className="note note-warn">Bakiyen yetersiz: kefil olmak için {mon(l.principal)} MON + gaz payı (0.01 MON) gerekli, bakiyen {mon(balance)} MON.</p>}
+        {l.status === S.Active && isBorrower && lowPay && <p role="alert" className="note note-warn">Bakiyen bu taksite yetmiyor ({mon(due)} MON + gaz payı 0.01 MON gerekli).</p>}
+        {l.status === S.Requested && !canFund && !isBorrower && <p className="text-small text-text-3">Bu talep başka bir kefile ayrılmış.</p>}
+        {l.status === S.Repaid && <p className="note note-ok">Ödendi. Teminat borçluya döndü, itibar güncellendi.</p>}
+        {l.status === S.Defaulted && <p className="note note-bad">Temerrüde düştü. Teminat kefile geçti, borçlunun sicili kalıcı olarak işaretlendi.</p>}
       </div>
-      <div className="lg:sticky lg:top-6 lg:self-start"><AccountCard balance={data.balance} /></div>
+      {aside && <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">{aside}</div>}
     </div>
   );
 }
 
-const Kv = ({ k, v }: { k: string; v: React.ReactNode }) => (<><dt className="text-muted">{k}</dt><dd className="num text-right">{v}</dd></>);
-const Stat = ({ k, v, bad }: { k: string; v: string; bad?: boolean }) => (
-  <div><div className="text-sm text-muted">{k}</div><div className={`num text-2xl font-semibold ${bad ? "text-stamp" : ""}`}>{v}</div></div>
+const Kv = ({ k, v }: { k: string; v: React.ReactNode }) => (<><dt className="text-text-3">{k}</dt><dd className="num text-right text-text">{v}</dd></>);
+const Stat = ({ k, v, big, tone = "text-text" }: { k: string; v: string; big?: boolean; tone?: string }) => (
+  <div className="min-w-0">
+    <dt className="text-small text-text-3">{k}</dt>
+    <dd className={`num mt-1 ${big ? "text-head" : "text-title"} font-medium ${tone}`}>{v}</dd>
+  </div>
 );

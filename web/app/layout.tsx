@@ -1,34 +1,51 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Fraunces } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
 import { TxBanner } from "@/components/TxBanner";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin", "latin-ext"], axes: ["opsz"] });
+const plex = IBM_Plex_Sans({ variable: "--font-plex", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
   title: "Kefalet",
-  description: "Senet yok, noter yok. Kefilin var.",
+  description: "Kefilli mikro kredi, Monad testnet üzerinde. Senet yok, noter yok, kefilin var.",
 };
+
+export const viewport: Viewport = { themeColor: "#0f1113", colorScheme: "dark" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="tr" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="tr" className={`${plex.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full">
         <a href="#icerik" className="skip">İçeriğe geç</a>
-        <header className="border-b-2 border-ink">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-6">
-            <Link href="/" className="display text-2xl font-bold text-ink">Kefalet</Link>
-            <p className="text-sm text-muted">Monad testnet · senet yok, noter yok, kefilin var</p>
+        <header className="border-b border-line">
+          <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-8">
+            <Link href="/" className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.01em] text-text">
+              <Mark />
+              Kefalet
+            </Link>
+            <p className="flex items-center gap-2 text-small text-text-2">
+              <span className="size-1.5 rounded-full bg-paid" aria-hidden />
+              <span translate="no">Monad testnet</span>
+            </p>
           </div>
         </header>
-        <main id="icerik" className="mx-auto w-full max-w-6xl px-4 pb-72 pt-6 sm:px-6 lg:pb-16">
+        <main id="icerik" className="mx-auto w-full max-w-[1440px] px-4 pb-64 pt-8 sm:px-8 lg:pb-16 lg:pt-10">
           {children}
         </main>
         <TxBanner />
       </body>
     </html>
+  );
+}
+
+// İşaret: iki el (borçlu + kefil) arasındaki bağ; düz, tek renk.
+function Mark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+      <rect x="1.5" y="4.5" width="9" height="9" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="7.5" y="4.5" width="9" height="9" rx="2" stroke="currentColor" strokeWidth="1.5" opacity="0.5" />
+    </svg>
   );
 }

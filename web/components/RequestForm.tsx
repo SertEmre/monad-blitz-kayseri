@@ -16,6 +16,8 @@ const INTERVALS = [
   { v: 604800n, t: "1 hafta" },
 ];
 
+export type Quote = { collateral: bigint; premiumBps: number; installment: bigint; totalDue: bigint; fee: bigint };
+
 export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; balance?: bigint; onDone: () => void }) {
   const [amount, setAmount] = useState("0.5");
   const [nText, setNText] = useState("3");
@@ -51,52 +53,90 @@ export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; 
 
   const lowBal = !!q && balance !== undefined && balance < q.collateral + GAS_BUFFER;
   return (
-    <form onSubmit={submit} className="sheet sheet-pad" aria-busy={busy}>
-      <h2 className="text-xl">1 · Kredi iste</h2>
-      <p className="mt-1 max-w-[60ch] text-sm text-muted">Tanıdığın biri kefil olup parayı verir. Sen %15 teminat koyarsın, düzgün ödersen geri alırsın.</p>
-      <fieldset disabled={busy} className="mt-4 grid grid-cols-2 gap-4">
-        <label className="text-sm font-medium">Tutar (MON)
-          <input className="field num mt-1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={!principal} />
-          {!principal && <span className="block text-xs font-normal text-stamp">Geçerli bir tutar yaz.</span>}
-        </label>
-        <label className="text-sm font-medium">Taksit sayısı
-          <input className="field num mt-1" type="number" step={1} min={1} max={MAX_INSTALLMENTS} inputMode="numeric" value={nText}
-            onChange={(e) => setNText(e.target.value)} onKeyDown={(e) => { if ([".", ",", "-", "+", "e", "E"].includes(e.key)) e.preventDefault(); }} aria-invalid={!nOk} />
-          {!nOk && <span className="block text-xs font-normal text-stamp">1 ile {MAX_INSTALLMENTS} arasında tam sayı yaz.</span>}
-        </label>
-        <label className="col-span-2 text-sm font-medium sm:col-span-1">Taksit aralığı
-          <select className="field mt-1" value={String(interval)} onChange={(e) => setIv(BigInt(e.target.value))}>
-            {INTERVALS.map((i) => <option key={i.v} value={String(i.v)}>{i.t}</option>)}
-          </select>
-        </label>
-        <label className="col-span-2 text-sm font-medium sm:col-span-1">Kefil adresi <span className="font-normal text-muted">(boşsa herkese açık)</span>
-          <input className="field num mt-1 text-xs" placeholder="0x…" value={who} onChange={(e) => setWho(e.target.value)} aria-invalid={!whoOk} />
-          {!whoOk && <span className="block text-xs font-normal text-stamp">Geçerli bir adres değil.</span>}
-        </label>
-      </fieldset>
+    <RequestFormView
+      amount={amount} setAmount={setAmount} nText={nText} setNText={setNText} interval={interval} setIv={setIv} who={who} setWho={setWho}
+      principal={principal} nOk={nOk} whoOk={whoOk} q={q} quoteError={!!error} busy={busy} lowBal={lowBal} onSubmit={submit}
+    />
+  );
+}
 
-      <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-rule pt-3 text-sm">
-        {q && principal ? (
-          <>
-            <Row k="Koyacağın teminat" v={`${mon(q.collateral)} MON`} />
-            <Row k="Prim (itibarına göre)" v={`%${q.premiumBps / 100}`} />
-            <Row k="Her taksit" v={`≈ ${mon(q.installment)} MON`} />
-            <Row k="Toplam geri ödeme" v={`${mon(q.totalDue)} MON`} />
-            <Row k="Protokol komisyonu" v={`${mon(q.fee)} MON`} />
-            <Row k="Eline geçecek" v={`${mon(principal - q.fee)} MON`} strong />
-          </>
-        ) : (
-          <div className="col-span-2 text-muted">{principal && nOk ? (error ? "Önizleme bekleniyor: okunamadı (ağ yoğun olabilir), birazdan tekrar denenecek." : "Önizleme bekleniyor…") : "Önizleme için geçerli bir tutar ve taksit sayısı yaz."}</div>
-        )}
-      </dl>
-      {lowBal && <p role="alert" className="mt-3 text-sm font-medium text-stamp">Bakiyen yetmiyor ({q && mon(q.collateral)} MON teminat + 0.01 MON gaz payı gerekli). Önce test MON yükle.</p>}
-      <button className="btn mt-4 w-full sm:w-auto" disabled={busy || !q || !principal || !nOk || !whoOk || lowBal}>
-        {busy ? "İmzalanıyor, gönderiliyor…" : !q && principal && nOk ? "Önizleme bekleniyor" : "Talebi aç ve teminatı kilitle"}
-      </button>
+export function RequestFormView(p: {
+  amount: string; setAmount: (v: string) => void; nText: string; setNText: (v: string) => void;
+  interval: bigint; setIv: (v: bigint) => void; who: string; setWho: (v: string) => void;
+  principal: bigint | null; nOk: boolean; whoOk: boolean; q: Quote | null; quoteError: boolean;
+  busy: boolean; lowBal: boolean; onSubmit: (e: React.FormEvent) => void;
+}) {
+  const { principal, nOk, whoOk, q, busy, lowBal } = p;
+  return (
+    <form id="talep" onSubmit={p.onSubmit} className="panel scroll-mt-6 overflow-hidden" aria-busy={busy}>
+      <div className="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="p-6 sm:p-8">
+          <h2 className="text-title text-text">Kredi iste</h2>
+          <p className="mt-1 max-w-[52ch] text-body text-text-2">Tanıdığın biri kefil olup parayı verir. Sen %15 teminat koyarsın, düzgün ödersen geri alırsın.</p>
+
+          <fieldset disabled={busy} className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5">
+            <Field label="Tutar" hint="MON" error={!principal ? "Geçerli bir tutar yaz." : ""}>
+              <input className="field num" name="amount" inputMode="decimal" autoComplete="off" value={p.amount} onChange={(e) => p.setAmount(e.target.value)} aria-invalid={!principal} />
+            </Field>
+            <Field label="Taksit sayısı" hint={`1–${MAX_INSTALLMENTS}`} error={!nOk ? `1 ile ${MAX_INSTALLMENTS} arasında tam sayı yaz.` : ""}>
+              <input className="field num" name="installments" type="number" step={1} min={1} max={MAX_INSTALLMENTS} inputMode="numeric" autoComplete="off" value={p.nText}
+                onChange={(e) => p.setNText(e.target.value)} onKeyDown={(e) => { if ([".", ",", "-", "+", "e", "E"].includes(e.key)) e.preventDefault(); }} aria-invalid={!nOk} />
+            </Field>
+            <Field label="Taksit aralığı" className="col-span-2">
+              <select className="field" name="interval" value={String(p.interval)} onChange={(e) => p.setIv(BigInt(e.target.value))}>
+                {INTERVALS.map((i) => <option key={i.v} value={String(i.v)}>{i.t}</option>)}
+              </select>
+            </Field>
+            <Field label="Kefil adresi" hint="boşsa herkese açık talep" className="col-span-2" error={!whoOk ? "Geçerli bir adres değil." : ""}>
+              <input className="field hex text-small" name="guarantor" placeholder="0x…" autoComplete="off" spellCheck={false} value={p.who} onChange={(e) => p.setWho(e.target.value)} aria-invalid={!whoOk} />
+            </Field>
+          </fieldset>
+        </div>
+
+        <div className="flex flex-col border-t border-line bg-bg/40 p-6 sm:p-8 lg:border-l lg:border-t-0">
+          <h3 className="text-small font-medium text-text-2">Önizleme</h3>
+          {q && principal ? (
+            <>
+              <p className="mt-3 text-small text-text-3">Eline geçecek</p>
+              <p className="num mt-1 text-head font-medium text-text">{mon(principal - q.fee)}<span className="ml-2 text-body text-text-3">MON</span></p>
+              <dl className="mt-5 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t border-line pt-4 text-small">
+                <Row k="Koyacağın teminat" v={`${mon(q.collateral)} MON`} />
+                <Row k="Prim (itibarına göre)" v={`%${q.premiumBps / 100}`} />
+                <Row k="Her taksit" v={`≈ ${mon(q.installment)} MON`} />
+                <Row k="Toplam geri ödeme" v={`${mon(q.totalDue)} MON`} />
+                <Row k="Protokol komisyonu" v={`${mon(q.fee)} MON`} />
+              </dl>
+            </>
+          ) : (
+            <p className="mt-3 text-small text-text-3" aria-live="polite">
+              {principal && nOk ? (p.quoteError ? "Önizleme okunamadı (ağ yoğun olabilir), birazdan tekrar denenecek." : "Önizleme hesaplanıyor…") : "Önizleme için geçerli bir tutar ve taksit sayısı yaz."}
+            </p>
+          )}
+          <div className="mt-auto pt-6">
+            {lowBal && <p role="alert" className="note note-warn mb-3">Bakiyen yetmiyor ({q && mon(q.collateral)} MON teminat + 0.01 MON gaz payı gerekli). Önce test MON yükle.</p>}
+            <button className="btn w-full" disabled={busy || !q || !principal || !nOk || !whoOk || lowBal}>
+              {busy ? "İmzalanıyor, gönderiliyor…" : !q && principal && nOk ? "Önizleme bekleniyor" : "Talebi aç ve teminatı kilitle"}
+            </button>
+          </div>
+        </div>
+      </div>
     </form>
   );
 }
 
-function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return (<><dt className="text-muted">{k}</dt><dd className={`num text-right ${strong ? "font-semibold text-seal" : ""}`}>{v}</dd></>);
+function Field({ label, hint, error, className = "", children }: { label: string; hint?: string; error?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <label className={`block min-w-0 ${className}`}>
+      <span className="mb-2 flex items-baseline justify-between gap-2 text-small">
+        <span className="font-medium text-text">{label}</span>
+        {hint && <span className="text-text-3">{hint}</span>}
+      </span>
+      {children}
+      {error && <span className="mt-1.5 block text-small text-default">{error}</span>}
+    </label>
+  );
+}
+
+function Row({ k, v }: { k: string; v: string }) {
+  return (<><dt className="text-text-3">{k}</dt><dd className="num text-right text-text">{v}</dd></>);
 }
