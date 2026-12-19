@@ -12,10 +12,10 @@ kanban-plugin: basic
 - [ ] README: "Disclosed Earlier Work" bölümü (taslak [[VIDEO_SENARYOSU]]) + problem/adres/tx/ölçüm @qa-pitch-agent
 - [ ] ~13:15 Çekirdek kontrat + fuzz testleri + deploy @contract-agent
 - [ ] Ana ekran + mobil aydınlık UI; ilk metinler insan dilinde, AI şablonu değil @frontend-agent
-- [ ] `/api/relay` (nonce kuyruğu, min bakiye, rate limit) @frontend-agent
+- [x] ~~`/api/relay`~~ geçersiz: relayer yok (bkz. MIMARI v2)
 - [ ] tx -> onay ms sayacı + MonadVision linki ekranda (videoda görünecek) @frontend-agent
-- [ ] Faucet: relayer cüzdanına >= 10 MON (blitz.devnads.com) @şef
-- [ ] `scripts/e2e.ts` canlı testnet testi (~14:30) @qa-pitch-agent
+- [x] ~~Faucet: relayer cüzdanı~~ geçersiz: relayer yok (bkz. MIMARI v2) @şef
+- [x] ~~`scripts/e2e.ts`~~ kesildi — canlı demo UI üzerinden, tx hash'leri README'de
 - [ ] 14:00 kesme kontrolü: çekirdek döngü gerçek tx ile çalışıyor mu? @şef
 - [ ] **15:30 KOD DONDURMA** @şef
 - [ ] 15:30-16:15 90 sn video çekimi (yedek çekim dahil) + repo + teslim; teslim sırası = demo sırası, erken at @şef

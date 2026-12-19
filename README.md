@@ -54,7 +54,7 @@ Measured on-chain numbers (send → receipt, gas) are in [`docs/03_TESTNET_LOG.m
 | | |
 |---|---|
 | Kefalet | `0xa3f50a261E836B8572833429469203c4fCd00bC9` · [MonadVision](https://testnet.monadvision.com/address/0xa3f50a261E836B8572833429469203c4fCd00bC9) · [Sourcify](https://sourcify-api-monad.blockvision.org/v2/contract/10143/0xa3f50a261E836B8572833429469203c4fCd00bC9) |
-| Deploy tx | `<DEPLOY_TX_HASH>` |
+| Deploy tx | [`0xd26dae7629f1606fb8d73922110209f6058a86e621ae9ece7b9284e8b6614664`](https://testnet.monadvision.com/tx/0xd26dae7629f1606fb8d73922110209f6058a86e621ae9ece7b9284e8b6614664) |
 | Loan request tx | `<REQUEST_TX_HASH>` |
 | Fund tx | `<FUND_TX_HASH>` |
 | Repay-all tx | `<REPAY_TX_HASH>` |
@@ -99,7 +99,7 @@ We would rather you read these here than discover them.
 - **Wallet key lives in the browser.** The app creates a throwaway wallet stored in `localStorage` (with key export/import). Clearing browser data loses access to any locked collateral. Testnet demo only; do not use it with real funds.
 - **Native MON, no stablecoin.** Borrowing a volatile asset is not realistic for real households; a stablecoin version is the obvious next step.
 - **Public RPC rate limits.** The testnet RPC returns HTTP 429 under load. The client retries and falls back to Ankr, but it can still be slow.
-- **No relayer, no mera.** Every user pays their own gas. Passkey login was cut.
+- **No relayer, no passkey login (mera) yet.** Every user pays their own gas. Passkey login was cut.
 - **Open requests never expire.** An old request can still be funded later; the creation time is stored on-chain, but the UI does not yet expire or flag old requests.
 - **Testnet, unaudited.** Hackathon contract, no formal audit.
 

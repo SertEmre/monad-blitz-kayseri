@@ -27,6 +27,7 @@ Kural: yalnız ölçülmüş değer yazılır; sahne/README bu tablodan beslenir
 | 2026-12-19 sonrası | 0xe297BEe7CDB06DB63c8F9aFcfabb5018A0E82d58 | 9.9769 | deploy + 2 ping sonrası (~0.023 MON harcandı) |
 
 ## Kefalet deploy notları
+- Deploy tx: [0xd26dae7629f1606fb8d73922110209f6058a86e621ae9ece7b9284e8b6614664](https://testnet.monadvision.com/tx/0xd26dae7629f1606fb8d73922110209f6058a86e621ae9ece7b9284e8b6614664) (status 0x1)
 - Treasury: 0x69eDd5998e532cE382Af65f7e1815586D6AbCcaA · chain 10143 · Sourcify: exact_match.
 - Public RPC testnet-rpc.monad.xyz HTTP 429 verdi (rate limit). Çalışan RPC'ler: https://rpc.ankr.com/monad_testnet (kullanılan), https://monad-testnet.drpc.org, https://monad-testnet.rpc.thirdweb.com. Web NEXT_PUBLIC_RPC_URLS ile fallback listesi kullanır.
 - Reserve testi: SONUÇSUZ (429). 0.5 MON geçici cüzdanda kaldı: 0x8Be3767161200e70F8CaA6CFDD8D560E3F388986 · tx 0x5a59c7df402ed747eb701d71153234027e0acb9be334282245703d5c47230c59.

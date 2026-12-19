@@ -28,7 +28,7 @@ Kural: slayt yok; gerçekten çalışan uygulamanın ekran kaydı. Başlıktaki 
 - Henüz yok, söyle: stabilcoin, mera/passkey girişi, cüzdan anahtarı tarayıcıda.
 
 ## Kayıt öncesi hazırlık listesi
-Kontrat adresi (`0xa3f50a261E836B8572833429469203c4fCd00bC9`) ve `NEXT_PUBLIC_KEFALET_ADDRESS` ayarlı, kontrat 15:30'dan beri donmuş; `web` gerçek adrese bağlı.
+Kontrat adresi (`0xa3f50a261E836B8572833429469203c4fCd00bC9`) ve `NEXT_PUBLIC_KEFALET_ADDRESS` ayarlı, kontrat 14:25'te deploy edildi, o zamandan beri değişmedi; `web` gerçek adrese bağlı.
 - [ ] **İki cüzdan (burner):** Borçlu A ≈ **0.3 MON** (teminat 0.075 + tümünü öde 0.55 − gelen 0.49 + gas payı; #B için de ayrı aşağıda). Kefil K ≈ **1.2 MON** (iki kredi × 0.5 = 1.0 + gas). Kaynak: deployer (mimari §4 bütçesi; deploy-sonrası fonlama betiği). Gas ≈ 0.01 MON/tx.
 - [ ] **Kredi #B hazırlığı:** ayrı borçlu cüzdanı B ≈ **0.15 MON** (teminat 0.075 + gas); 0.5 MON, **1 taksit, aralık 60 sn**, kefil = K. Talep + fon işlemlerini **kayıttan en az 10 dk önce** yap; kayıt sırasında vade + grace (`max(10 sn, interval/10)` = 10 sn) çoktan geçmiş olur (≈70 sn sonra bildirilebilir). `isDefaultable` true olduğunu ekranda önceden gör.
 - [ ] A'nın itibarı 0 olmalı (yeni cüzdan) → "%10 → %8" gösterilebilsin. K ile A arasında önceden Repaid kredi yok.
@@ -49,17 +49,7 @@ Kontrat adresi (`0xa3f50a261E836B8572833429469203c4fCd00bC9`) ve `NEXT_PUBLIC_KE
 ## Kayıt ayarları
 OBS veya Windows Game Bar; 1920x1080, 30 fps, MP4; tek parça (yalnız baş/son kırp); ses anlatım yeterli, altyazı EN kısa (yukarıdaki sütun) ses zayıfsa; en fazla 3 deneme.
 
-## README "Disclosed Earlier Work" taslağı (İngilizce, hazır metin)
-```markdown
 ## Disclosed Earlier Work
-
-The following was created the night before the event and contains **no product logic**; it is only scaffolding:
-
-- `d72c2a6` – project rules, agent definitions, docs/Obsidian boards
-- `9f1bd10` – Foundry + Next.js + viem boilerplate skeleton
-- `09327da` – `Ping`, a trivial test contract deployed to Monad Testnet and verified on Sourcify (`0xe8c83Ff336f02ef5CecC15f27476d23e4c0dB201`) to check the toolchain and RPC
-
-Everything else — the product contract(s), the web app, the relayer and the demo — was written during Monad Blitz Kayseri on 19 Dec 2026. Standard open-source libraries (viem, Next.js, Foundry, etc.) are used as dependencies.
-```
+Metin README.md içindeki "Disclosed Earlier Work" bölümündedir (tek kaynak).
 
 Bağlantılar: [[00_DASHBOARD]] · [[02_GOREV_PANOSU]] · [[03_TESTNET_LOG]]
