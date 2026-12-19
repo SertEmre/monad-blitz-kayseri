@@ -1,16 +1,25 @@
 "use client";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ensureSlotKey, regenSlotKey, setSlot, slotAddress, useAccount, useSlot, type Slot } from "@/lib/account";
 import { publicClient } from "@/lib/chain";
 import { mon, short } from "@/lib/kefalet";
 import { useTx } from "@/lib/txStore";
+import { T } from "./motion";
 
+export const ROLE_LABEL: Record<Slot, string> = { borclu: "Borçlu", kefil: "Kefil" };
 const TABS: { slot: Slot; label: string }[] = [
   { slot: "borclu", label: "Borçlu olarak" },
   { slot: "kefil", label: "Kefil olarak" },
 ];
 
-export function RoleSwitch() {
+export type SlotInfo = {
+  slot: Slot | null; busy: boolean; warn: boolean; dismissWarn: () => void;
+  addr: Partial<Record<Slot, string>>; bal: Partial<Record<Slot, bigint>>;
+};
+
+// İki yuvanın (borçlu / kefil) adresi ve bakiyesi; 15 sn'de bir ve her tx durum değişiminde okunur.
+export function useSlotInfo(): SlotInfo {
   const slot = useSlot();
   const acc = useAccount();
   const tx = useTx();
@@ -46,10 +55,20 @@ export function RoleSwitch() {
     return () => { dead = true; clearInterval(t); };
   }, [slot, acc?.address, tx.kind]);
 
+  return { slot, busy, warn, dismissWarn: () => setWarn(false), addr, bal };
+}
+
+export function pickSlot(s: Slot, current: Slot | null, busy: boolean) {
+  if (s !== current && !busy) setSlot(s);
+}
+
+/* Rol değiştirici: iki hesap kartı, seçili olanın arkasında kayan yüzey (paylaşılan layout). */
+export function RoleSwitchView({ slot, addr, bal, busy, onPick }: {
+  slot: Slot | null; addr: Partial<Record<Slot, string>>; bal: Partial<Record<Slot, bigint>>; busy: boolean; onPick: (s: Slot) => void;
+}) {
   if (!slot) return null;
   return (
-    <>
-    <div role="tablist" aria-label="Hesap değiştir" className="flex items-stretch gap-1 rounded-md border border-line p-0.5">
+    <div role="tablist" aria-label="Hesap değiştir" className="grid grid-cols-2 gap-1 rounded-card border border-line bg-bg p-1">
       {TABS.map((t) => {
         const on = slot === t.slot;
         return (
@@ -59,19 +78,16 @@ export function RoleSwitch() {
             aria-selected={on}
             disabled={busy && !on}
             title={busy && !on ? "İşlem sürerken hesap değiştirilemez" : undefined}
-            onClick={() => !on && !busy && setSlot(t.slot)}
-            className={`rounded px-2 py-1 text-left sm:px-2.5 text-small disabled:opacity-40 ${on ? "bg-line text-text" : "text-text-2 hover:text-text"}`}
+            onClick={() => onPick(t.slot)}
+            className={`relative min-h-16 rounded-[10px] px-3 py-2 text-left transition-colors duration-150 disabled:opacity-40 ${on ? "text-text" : "text-text-2 hover:text-text"}`}
           >
-            <span className="block leading-tight">{t.label}</span>
-            <span className="hex hidden text-cap text-text-3 min-[420px]:block">
-              {addr[t.slot] ? short(addr[t.slot]!) : "–"}
-              {bal[t.slot] !== undefined && <> · {mon(bal[t.slot]!)} MON</>}
-            </span>
+            {on && <motion.span layoutId="role-pill" transition={T.pill} className="absolute inset-0 rounded-[10px] border border-line-strong bg-raised" aria-hidden />}
+            <span className="relative block text-body font-medium leading-tight">{t.label}</span>
+            <span className="hex relative mt-1 block truncate text-cap text-text-3">{addr[t.slot] ? short(addr[t.slot]!) : "–"}</span>
+            <span className="num relative block truncate text-cap text-text-2">{bal[t.slot] !== undefined ? `${mon(bal[t.slot]!)} MON` : "–"}</span>
           </button>
         );
       })}
     </div>
-    {warn && <p role="alert" className="note note-warn fixed left-3 right-3 top-16 z-20 sm:left-auto sm:max-w-sm" onClick={() => setWarn(false)}>Borçlu ve kefil adresi aynıydı; kefil hesabı yenilendi.</p>}
-    </>
   );
 }
