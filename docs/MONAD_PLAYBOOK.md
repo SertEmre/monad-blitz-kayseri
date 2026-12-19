@@ -204,15 +204,6 @@ export const relayer = () =>
 
 > Eski 09:00–21:00 tablosu geçersiz: kesin teslim **16:30**, kod dondurma **15:30**, 15:30–16:15 video + teslim. Özet: ~12:15 fikir kilidi → ~13:15 kontrat deploy → 14:00 kesme (çekirdek döngü çalışmıyorsa kapsam kes) → 15:30 dondurma → ≤90 sn kayıt → 16:30 freeze.
 
----|---|
-| 09:00–10:00 | Workshop dinle; RPC/faucet/teslim kurallarını öğren; fikri 3 soruyla kilitle; repo iskeleti |
-| 10:00–12:00 | Kontrat + testler + deploy + verify (öğleden önce testnet'te adres olsun) |
-| 12:00–15:30 | Next.js: giriş, tek ana aksiyon, relayer, canlı pano |
-| 15:30–17:00 | E2E script, Vercel deploy, telefondan gerçek test, ölçüm (ms/gas) |
-| 17:00–18:30 | Cila: boş/yükleniyor durumları, QR, README (adresler, tx hash'leri, sayılar) |
-| 18:30–20:00 | 2 dk pitch provası (3 kez), yedek video kaydı, relayer bakiyesi kontrol |
-| Kural | 15:30'da çekirdek döngü çalışmıyorsa kapsamı kes, yeni özellik ekleme |
-
 ---
 
 ## 4. Fikir Önerileri (bağlayıcı değil, başlangıç noktası)
