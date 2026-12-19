@@ -1,6 +1,8 @@
 # MONAD_PLAYBOOK.md — Monad Blitz Kayseri v2 (Claude Code Referansı)
 
-> Tema: **Consumer Applications on Monad** · Süre: 09:00–21:00 · Tek kişi · Puan: **%80 jüri + %20 topluluk oyu**
+> ⚠ **Organizatör kuralları geçerlidir → [[00_DASHBOARD]] "Resmi kurallar".** Bu dosyada eskiyenler: 2 dk canlı pitch ve slayt yok (≤90 sn ekran kaydı); freeze 16:30; kod dondurma 15:30; tarih 19.12 (20.12 değil); "Vercel + QR zorunlu" PDF'te şart değil.
+
+> Tema: **Consumer Applications on Monad** · Süre: ~~09:00–21:00~~ (eski; kesin teslim 16:30, [[00_DASHBOARD]]) · Tek kişi · Puan: **%80 jüri + %20 topluluk oyu**
 > Son doğrulama: 19 Aralık 2026 (docs.monad.xyz, Kaskad ve Swarm repoları, miniapp template).
 > **Kural:** Bu dosyadaki ağ değerleri hackathon sabahı organizatörün paylaştığı bilgilerle çelişirse **organizatörün dediği geçerlidir**.
 
@@ -198,17 +200,9 @@ export const relayer = () =>
 - `mryavascann/kaskad` — paketli slot ledger, heap motor, sponsorlu geçici cüzdan, "boundary meter" (gas/memory/Ethereum kıyas) UI fikri.
 - docs: `docs.monad.xyz/developer-essentials/differences`, `/gas-pricing`, `/reference/rpc-limits`. LLM için index: `https://docs.monad.xyz/llms.txt`.
 
-### 3.5 Zaman planı (09:00–21:00)
+### 3.5 Zaman planı (GÜNCEL → [[00_DASHBOARD]] Zaman planı)
 
-| Saat | İş |
-|---|---|
-| 09:00–10:00 | Workshop dinle; RPC/faucet/teslim kurallarını öğren; fikri 3 soruyla kilitle; repo iskeleti |
-| 10:00–12:00 | Kontrat + testler + deploy + verify (öğleden önce testnet'te adres olsun) |
-| 12:00–15:30 | Next.js: giriş, tek ana aksiyon, relayer, canlı pano |
-| 15:30–17:00 | E2E script, Vercel deploy, telefondan gerçek test, ölçüm (ms/gas) |
-| 17:00–18:30 | Cila: boş/yükleniyor durumları, QR, README (adresler, tx hash'leri, sayılar) |
-| 18:30–20:00 | 2 dk pitch provası (3 kez), yedek video kaydı, relayer bakiyesi kontrol |
-| Kural | 15:30'da çekirdek döngü çalışmıyorsa kapsamı kes, yeni özellik ekleme |
+> Eski 09:00–21:00 tablosu geçersiz: kesin teslim **16:30**, kod dondurma **15:30**, 15:30–16:15 video + teslim. Özet: ~12:15 fikir kilidi → ~13:15 kontrat deploy → 14:00 kesme (çekirdek döngü çalışmıyorsa kapsam kes) → 15:30 dondurma → ≤90 sn kayıt → 16:30 freeze.
 
 ---
 
@@ -251,20 +245,20 @@ Kendi fikrini üretirken filtre: **(1)** 3 soruya cevap var mı, **(2)** tek kon
 
 ---
 
-## 5. Teslim ve Pitch Kontrol Listesi
+## 5. Teslim ve Pitch Kontrol Listesi (GÜNCEL liste: [[00_DASHBOARD]]; aşağıdaki 2 dk pitch/QR maddeleri eskidi)
 
 - [ ] Public GitHub repo + README: problem, 3 soru cevabı, kontrat adresleri (MonadVision linkli), örnek tx hash'leri, ölçülmüş sayılar, nasıl çalıştırılır, bilinen sınırlar
 - [ ] Kontrat(lar) Sourcify'da doğrulanmış
-- [ ] Canlı Vercel URL + projektörde QR
+- [ ] Canlı Vercel URL + QR (PDF'te şart değil, opsiyonel; kayıt yerel uygulamayla da olur)
 - [ ] Telefondan, giriş yapmamış biriyle uçtan uca test edildi
 - [ ] Relayer bakiyesi dolu, rate limit açık, sırlar sunucu tarafında
-- [ ] 2 dk pitch: 15 sn problem → 60 sn canlı demo → 30 sn "neden Monad" sayısı → 15 sn kim kullanır/sonraki adım
-- [ ] Wi-Fi/RPC çökerse diye 60 sn yedek ekran kaydı
-- [ ] Teslim formatını (repo, video, deployment linki) sabah organizatörden teyit et
+- [ ] ~~2 dk pitch~~ → **≤90 sn video**: 10 sn problem → 50 sn canlı demo → 15 sn neden zincir/Monad (ölçülmüş sayı) → 15 sn kim kullanır + finansal model ([[VIDEO_SENARYOSU]])
+- [ ] Wi-Fi/RPC çökerse diye yedek ekran kaydı (önceden çekilmiş başarılı akış)
+- [x] Teslim formatı teyit edildi: repo + kontrat adresi + ≤90 sn video (blitz.devnads.com, 16:30) · README'de "Disclosed Earlier Work"
 
 ---
 
-### Bilinmeyenler (sabah teyit et)
+### Bilinmeyenler (PDF ile kapananlar [[00_DASHBOARD]]'da; RPC/faucet PDF'te yok)
 - Organizatörün önerdiği RPC (public RPC 20 rps; salon aynı anda vurursa limit yenebilir → Ankr'ı yedek tut).
 - Faucet şartları / organizatörün MON dağıtıp dağıtmayacağı.
 - Önceden yazılmış kod kuralı (boilerplate genelde serbest, proje kodu genelde gün içinde yazılmalı).
