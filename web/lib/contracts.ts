@@ -1,7 +1,7 @@
 // scripts/export-abi.ts tarafından üretildi. Elle düzenleme.
 export const contracts = /*JSON*/{
   "Ping": {
-    "address": "0x0000000000000000000000000000000000000000",
+    "address": "0xe8c83Ff336f02ef5CecC15f27476d23e4c0dB201",
     "abi": [
       {
         "type": "function",

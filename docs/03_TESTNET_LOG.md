@@ -9,19 +9,21 @@ Kural: yalnız ölçülmüş değer yazılır; sahne/README bu tablodan beslenir
 ## Deploy adresleri
 | Kontrat | Adres | Deploy tx hash | Explorer | Sourcify | Tarih/saat | Ajan |
 |---|---|---|---|---|---|---|
-| (Ping) | | | | bekliyor | | @contract-agent |
+| Ping | [0xe8c83Ff336f02ef5CecC15f27476d23e4c0dB201](https://testnet.monadvision.com/address/0xe8c83Ff336f02ef5CecC15f27476d23e4c0dB201) | [0x871cfe399a4584a04b3f9c7b24e76db1ed0cdeec11135006ca5312deb704695f](https://testnet.monadvision.com/tx/0x871cfe399a4584a04b3f9c7b24e76db1ed0cdeec11135006ca5312deb704695f) | [adres](https://testnet.monadvision.com/address/0xe8c83Ff336f02ef5CecC15f27476d23e4c0dB201) | doğrulandı (exact_match) | 2026-12-19, blok 89367717 | @contract-agent |
 | | | | | | | |
 
 ## Tx ölçümleri
 | Zaman | Fonksiyon | tx hash | gas_limit | gas_used | send->receipt (ms) | Not |
 |---|---|---|---|---|---|---|
-| | | | | | | |
-| | | | | | | |
+| 2026-12-19 | Ping deploy | [0x871cfe399a4584a04b3f9c7b24e76db1ed0cdeec11135006ca5312deb704695f](https://testnet.monadvision.com/tx/0x871cfe399a4584a04b3f9c7b24e76db1ed0cdeec11135006ca5312deb704695f) | 140476 | 140476 | - | blok 89367717 |
+| 2026-12-19 | ping() (a) | [0x9b7360cd273ddf14cead16780d0f09ae86a162593904792b1f719139d8d2a807](https://testnet.monadvision.com/tx/0x9b7360cd273ddf14cead16780d0f09ae86a162593904792b1f719139d8d2a807) | 51209 | 51209 | 1225 | blok 89367776; duvar saati: cast send süreç başlatma + gas tahmini + makbuz bekleme dahil |
+| 2026-12-19 | ping() (b) | [0xfdb2e26b6a4b27b655174ea0f3f3a982ccb66526cdb2593e09af538899348329](https://testnet.monadvision.com/tx/0xfdb2e26b6a4b27b655174ea0f3f3a982ccb66526cdb2593e09af538899348329) | 34175 | 34175 | 2070 | blok 89367782; yaklaşık send(--async) -> cast receipt; cast overhead dahil |
 
 ## Relayer bakiyesi (taban 10 MON)
 | Zaman | Relayer adresi | Bakiye (MON) | Not |
 |---|---|---|---|
-| | | | |
+| 2026-12-19 öncesi | 0xe297BEe7CDB06DB63c8F9aFcfabb5018A0E82d58 | 10.0000 | deployer, deploy öncesi |
+| 2026-12-19 sonrası | 0xe297BEe7CDB06DB63c8F9aFcfabb5018A0E82d58 | 9.9769 | deploy + 2 ping sonrası (~0.023 MON harcandı) |
 
 ## E2E sonuçları
 | Zaman | Komut | Sonuç | Hata/Not |

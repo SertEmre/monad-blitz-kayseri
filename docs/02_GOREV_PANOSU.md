@@ -9,7 +9,6 @@ kanban-plugin: basic
 - [ ] 09:00 Workshop, RPC/faucet/teslim kurallarını öğren @şef
 - [ ] Fikri 3 jüri soruyla kilitle ([[00_DASHBOARD]]) @şef
 - [ ] Çekirdek kontrat + fuzz testleri @contract-agent
-- [ ] Testnet deploy + Sourcify verify + ABI export @contract-agent
 - [ ] Ana ekran + mobil aydınlık UI @frontend-agent
 - [ ] `/api/relay` (nonce kuyruğu, min bakiye, rate limit) @frontend-agent
 - [ ] tx -> onay ms sayacı + canlı pano `/live` @frontend-agent
@@ -31,6 +30,7 @@ kanban-plugin: basic
 
 ## Bitti
 
+- [x] Ping testnet deploy + Sourcify verify (exact_match) + ABI export @contract-agent ([[03_TESTNET_LOG]])
 - [x] CLAUDE.md Şef Anayasası + AGENTS.md @şef
 - [x] `.claude/agents/` 3 ajan tanımı @şef
 - [x] Skill kurulumu: monad-development, frontend-design, vercel react + web-design, solidity-skills plugin @şef
