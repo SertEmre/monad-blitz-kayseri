@@ -7,6 +7,7 @@ import { useAccount } from "@/lib/account";
 import { addrUrl } from "@/lib/chain";
 import { dur, KEFALET_ADDRESS, loadLoan, mon, nowSec, S, same, short, ZERO, type Loan, type Profile } from "@/lib/kefalet";
 import { sendKefalet } from "@/lib/tx";
+import { useTx } from "@/lib/txStore";
 import { usePoll } from "@/lib/usePoll";
 import { ErrorNote } from "./ErrorNote";
 import { T } from "./motion";
@@ -28,6 +29,7 @@ export function LoanView({ id }: { id: number }) {
   const [, setTick] = useState(0);
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   const [busy, setBusy] = useState(false);
+  const txBusy = useTx().kind === "busy";
 
   if (!KEFALET_ADDRESS) return <Frame><p className="note note-warn">Kontrat adresi ayarlanmadı.</p></Frame>;
   if (errorCode === "unknown-loan" && !data) return (
@@ -53,7 +55,7 @@ export function LoanView({ id }: { id: number }) {
   return (
     <LoanDetailView
       id={id} loan={data.loan} profile={data.profile} me={acc.address} now={nowSec(data.clock)} nextDue={data.nextDue}
-      due={data.due} defaultable={data.defaultable} pending={data.pending} balance={data.balance} busy={busy} onAct={act}
+      due={data.due} defaultable={data.defaultable} pending={data.pending} balance={data.balance} busy={busy || txBusy} onAct={act}
     />
   );
 }

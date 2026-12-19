@@ -7,6 +7,7 @@ import { parseEther } from "viem";
 import { useAccount, useSlot } from "@/lib/account";
 import { dur, KEFALET_ADDRESS, loadHome, mon, S, same, short, ZERO, type Loan } from "@/lib/kefalet";
 import { sendKefalet } from "@/lib/tx";
+import { useTx } from "@/lib/txStore";
 import { usePoll } from "@/lib/usePoll";
 import { ErrorNote } from "./ErrorNote";
 import { HeroArt } from "./HeroArt";
@@ -43,6 +44,7 @@ export function Home() {
     acc && KEFALET_ADDRESS ? acc.address : "",
   );
   const [busyId, setBusyId] = useState<number | null>(null);
+  const txBusy = useTx().kind === "busy";
 
   const open = data?.list.filter((x) => x.loan.status === S.Requested && !same(x.loan.borrower, acc?.address)
     && (same(x.loan.designated, ZERO) || same(x.loan.designated, acc?.address))).reverse() ?? [];
@@ -53,7 +55,7 @@ export function Home() {
   const loading = !!acc && !!KEFALET_ADDRESS && !data;
 
   async function fund(x: Item) {
-    if (!acc || busyId !== null) return;
+    if (!acc || busyId !== null || txBusy) return;
     setBusyId(x.id);
     const r = await sendKefalet(acc, "Kefil oldun", "fundLoan", [BigInt(x.id)], x.loan.principal);
     setBusyId(null);
@@ -75,7 +77,7 @@ export function Home() {
       al={acc && KEFALET_ADDRESS
         ? <RequestForm acc={acc} balance={data?.balance} onDone={() => { refresh(); setTab("kredilerim"); }} />
         : <Empty title="Talep formu henüz kapalı">Kontrat adresi ayarlanıp tarayıcı cüzdanı hazır olduğunda form burada açılır.</Empty>}
-      kefil={<OpenRequests items={open} loading={loading} balance={data?.balance} busyId={busyId} onFund={fund} onAsk={() => setTab("al")} />}
+      kefil={<OpenRequests items={open} loading={loading} balance={data?.balance} busyId={busyId} txBusy={txBusy} onFund={fund} onAsk={() => setTab("al")} />}
       kredilerim={<MyLoans items={mine} me={acc?.address} loading={loading} onStart={() => setTab("al")} />}
     />
   );
@@ -97,7 +99,8 @@ export function HomeView({ tab, onTab, counts, notice, al, kefil, kredilerim }: 
       <div role="tablist" aria-label="Bölümler" className="mt-10 flex gap-1 border-b border-line"
         onKeyDown={(e) => {
           const i = TABS.findIndex((t) => t.id === tab);
-          const n = e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i + TABS.length - 1) % TABS.length : -1;
+          const n = e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i + TABS.length - 1) % TABS.length
+            : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
           if (n >= 0) { e.preventDefault(); onTab(TABS[n].id); document.getElementById(`sekme-${TABS[n].id}`)?.focus(); }
         }}>
         {TABS.map((t) => {
@@ -135,8 +138,8 @@ export function HomeView({ tab, onTab, counts, notice, al, kefil, kredilerim }: 
 }
 
 /* Kefil ol: bekleyen talepler, kart başına tek eylem. */
-export function OpenRequests({ items, loading, balance, busyId, onFund, onAsk }: {
-  items: Item[]; loading: boolean; balance?: bigint; busyId: number | null; onFund: (x: Item) => void; onAsk: () => void;
+export function OpenRequests({ items, loading, balance, busyId, txBusy = false, onFund, onAsk }: {
+  items: Item[]; loading: boolean; balance?: bigint; busyId: number | null; txBusy?: boolean; onFund: (x: Item) => void; onAsk: () => void;
 }) {
   if (loading) return <div className="space-y-3"><Skeleton className="h-[148px]" /><Skeleton className="h-[148px]" /></div>;
   if (items.length === 0) return (
@@ -151,7 +154,7 @@ export function OpenRequests({ items, loading, balance, busyId, onFund, onAsk }:
         {items.map((x) => {
           const l = x.loan;
           const low = balance !== undefined && balance < l.principal + GAS_BUFFER;
-          const busy = busyId !== null;
+          const busy = busyId !== null || txBusy;
           return (
             <motion.li key={x.id} variants={itemV} className="card p-5">
               <div className="flex items-start justify-between gap-4">

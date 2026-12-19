@@ -68,13 +68,22 @@ export function RoleSwitchView({ slot, addr, bal, busy, onPick }: {
 }) {
   if (!slot) return null;
   return (
-    <div role="tablist" aria-label="Hesap değiştir" className="grid grid-cols-2 gap-1 rounded-card border border-line bg-bg p-1">
+    <div role="tablist" aria-label="Hesap değiştir" className="grid grid-cols-2 gap-1 rounded-card border border-line bg-bg p-1"
+      onKeyDown={(e) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+        e.preventDefault();
+        const to: Slot = e.key === "Home" ? "borclu" : e.key === "End" ? "kefil" : slot === "borclu" ? "kefil" : "borclu";
+        onPick(to);
+        document.getElementById(`rol-${to}`)?.focus();
+      }}>
       {TABS.map((t) => {
         const on = slot === t.slot;
         return (
           <button
             key={t.slot}
+            id={`rol-${t.slot}`}
             role="tab"
+            tabIndex={on ? 0 : -1}
             aria-selected={on}
             disabled={busy && !on}
             title={busy && !on ? "İşlem sürerken hesap değiştirilemez" : undefined}
