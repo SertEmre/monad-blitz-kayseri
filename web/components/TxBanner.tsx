@@ -4,6 +4,8 @@ import { txUrl } from "@/lib/chain";
 import { short } from "@/lib/kefalet";
 import { setTx, useTx } from "@/lib/txStore";
 
+import { ErrorNote } from "./ErrorNote";
+
 type Entry = { label: string; ms: number; hash: string };
 
 function Elapsed() {
@@ -59,7 +61,7 @@ export function TxBanner() {
           <div>
             <div className="text-sm font-medium text-stamp">İşlem gerçekleşmedi</div>
             <div className="display text-lg">{s.label}</div>
-            <p className="mt-1 text-sm">{s.message}</p>
+            <ErrorNote raw={s.message} role="status" className="mt-1 text-sm" />
             <p className="mt-1 text-xs text-muted">Bakiyen ve ağ durumu uygunsa aynı işlemi tekrar deneyebilirsin.</p>
           </div>
         )}

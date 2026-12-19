@@ -4,6 +4,7 @@ import { useAccount } from "@/lib/account";
 import { KEFALET_ADDRESS, mon, S, same, short, STATUS, loadHome, type Loan } from "@/lib/kefalet";
 import { usePoll } from "@/lib/usePoll";
 import { AccountCard } from "./AccountCard";
+import { ErrorNote } from "./ErrorNote";
 import { RequestForm } from "./RequestForm";
 import { Steps } from "./Steps";
 
@@ -39,7 +40,7 @@ export function Home() {
             Kontrat adresi ayarlanmadı. <code>NEXT_PUBLIC_KEFALET_ADDRESS</code> doldurulunca talepler burada görünür.
           </p>
         )}
-        {error && <p role="alert" className="rounded border border-gold bg-[#f6ecd0] p-3 text-sm text-[#4a3a0c]">Ağ yoğun, okuma birazdan tekrar denenecek. <span className="num text-xs">({error})</span></p>}
+        {error && <ErrorNote raw={error} short="Ağ yoğun, okuma birazdan tekrar denenecek." className="rounded border border-gold bg-[#f6ecd0] p-3 text-sm text-[#4a3a0c]" />}
 
         {acc && KEFALET_ADDRESS && <RequestForm acc={acc} balance={data?.balance} onDone={refresh} />}
 
