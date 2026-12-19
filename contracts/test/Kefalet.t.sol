@@ -629,4 +629,79 @@ contract KefaletTest is Test {
         }
         _assertInvariant();
     }
+
+    // ------------------------------------------------------------ denetim: ters testler
+    function test_audit_noPayOrFundAfterTerminal() public {
+        uint256 id = _open(borrower, guarantor, 1 ether, 2);
+        vm.warp(block.timestamp + 10_000);
+        vm.prank(stranger);
+        k.reportDefault(id);
+        vm.prank(borrower);
+        vm.expectRevert(abi.encodeWithSelector(Kefalet.WrongStatus.selector, Kefalet.Status.Defaulted));
+        k.payInstallment{value: 0.55 ether}(id);
+        vm.prank(borrower);
+        vm.expectRevert(abi.encodeWithSelector(Kefalet.WrongStatus.selector, Kefalet.Status.Defaulted));
+        k.repayAll{value: 1.1 ether}(id);
+        vm.prank(stranger);
+        vm.expectRevert(abi.encodeWithSelector(Kefalet.WrongStatus.selector, Kefalet.Status.Defaulted));
+        k.reportDefault(id);
+        uint256 c = _request(borrower, 1 ether, 1, IV, address(0));
+        vm.prank(borrower);
+        k.cancelRequest(c);
+        vm.prank(guarantor);
+        vm.expectRevert(abi.encodeWithSelector(Kefalet.WrongStatus.selector, Kefalet.Status.Cancelled));
+        k.fundLoan{value: 1 ether}(c);
+        vm.prank(borrower);
+        vm.expectRevert(abi.encodeWithSelector(Kefalet.WrongStatus.selector, Kefalet.Status.Cancelled));
+        k.cancelRequest(c);
+        _assertInvariant();
+    }
+
+    function test_audit_doubleFundRace() public {
+        uint256 id = _request(borrower, 1 ether, 1, IV, address(0));
+        _fund(guarantor, id);
+        vm.prank(guarantor2);
+        vm.expectRevert(abi.encodeWithSelector(Kefalet.WrongStatus.selector, Kefalet.Status.Active));
+        k.fundLoan{value: 1 ether}(id);
+        assertEq(k.getLoan(id).guarantor, guarantor);
+        _assertInvariant();
+    }
+
+    function test_audit_gasBurnerGuarantorCannotBlockRepayOrDefault() public {
+        Receiver r = new Receiver(k);
+        actors.push(address(r));
+        vm.deal(address(r), 10 ether);
+        r.setMode(2);
+        uint256 id = _request(borrower, 1 ether, 2, IV, address(0));
+        r.fund{value: 1 ether}(id);
+        // taksit: kefil gaz yakıyor, yine de ödeme geçmeli, tutar pending'e düşmeli
+        vm.prank(stranger);
+        k.payInstallment{value: 0.55 ether}(id);
+        assertEq(k.pending(address(r)), 0.55 ether);
+        _assertInvariant();
+        vm.prank(stranger);
+        k.repayAll{value: 0.55 ether}(id);
+        assertEq(k.pending(address(r)), 1.1 ether);
+        assertEq(uint8(k.getLoan(id).status), uint8(Kefalet.Status.Repaid));
+        _assertInvariant();
+        r.setMode(0);
+        r.withdraw();
+        assertEq(k.pending(address(r)), 0);
+        _assertInvariant();
+    }
+
+    function test_audit_defaultWithGasBurnerGuarantor() public {
+        Receiver r = new Receiver(k);
+        actors.push(address(r));
+        vm.deal(address(r), 10 ether);
+        r.setMode(2);
+        uint256 id = _request(borrower, 1 ether, 1, IV, address(0));
+        r.fund{value: 1 ether}(id);
+        vm.warp(block.timestamp + 10_000);
+        vm.prank(stranger);
+        k.reportDefault(id);
+        assertEq(k.pending(address(r)), 0.1425 ether);
+        assertEq(k.profileOf(borrower).openLoans, 0);
+        _assertInvariant();
+    }
 }
