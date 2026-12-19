@@ -1,3 +1,4 @@
+import { RoleSwitch } from "@/components/RoleSwitch";
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
@@ -25,10 +26,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Mark />
               Kefalet
             </Link>
-            <p className="flex items-center gap-2 text-small text-text-2">
-              <span className="size-1.5 rounded-full bg-paid" aria-hidden />
-              <span translate="no">Monad testnet</span>
-            </p>
+            <div className="flex items-center gap-4">
+              <RoleSwitch />
+              <p className="flex items-center gap-2 text-small text-text-2">
+                <span className="size-1.5 rounded-full bg-paid" aria-hidden />
+                <span translate="no">Monad testnet</span>
+              </p>
+            </div>
           </div>
         </header>
         <main id="icerik" className="mx-auto w-full max-w-[1440px] px-4 pb-64 pt-8 sm:px-8 lg:pb-16 lg:pt-10">
