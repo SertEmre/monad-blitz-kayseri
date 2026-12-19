@@ -21,14 +21,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <a href="#icerik" className="skip">İçeriğe geç</a>
         <header className="border-b border-line">
-          <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-8">
+          <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-6 sm:px-8">
             <Link href="/" className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.01em] text-text">
               <Mark />
               Kefalet
             </Link>
-            <div className="flex items-center gap-4">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-4">
               <RoleSwitch />
-              <p className="flex items-center gap-2 text-small text-text-2">
+              <p className="flex shrink-0 items-center gap-1.5 text-cap text-text-2 sm:gap-2 sm:text-small">
                 <span className="size-1.5 rounded-full bg-paid" aria-hidden />
                 <span translate="no">Monad testnet</span>
               </p>
