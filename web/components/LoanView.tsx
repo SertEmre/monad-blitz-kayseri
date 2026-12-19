@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { parseEther } from "viem";
 import { useAccount } from "@/lib/account";
 import { addrUrl } from "@/lib/chain";
 import { dur, KEFALET_ADDRESS, loadLoan, mon, nowSec, S, same, short, ZERO } from "@/lib/kefalet";
 import { sendKefalet } from "@/lib/tx";
 import { usePoll } from "@/lib/usePoll";
+import { ErrorNote } from "./ErrorNote";
 import { AccountCard } from "./AccountCard";
 import { StatusTag } from "./Home";
 import { Steps } from "./Steps";
@@ -21,7 +23,7 @@ export function LoanView({ id }: { id: number }) {
   const [busy, setBusy] = useState(false);
 
   if (!KEFALET_ADDRESS) return <p className="rounded border border-gold bg-[#f6ecd0] p-3 text-sm text-[#4a3a0c]">Kontrat adresi ayarlanmadı.</p>;
-  if (!data || !acc) return <div className="space-y-3"><div className="sheet h-32 animate-pulse" aria-label="Yükleniyor" />{error && <p role="alert" className="text-sm font-medium text-[#4a3a0c]">{error.includes("UnknownLoan") ? "Böyle bir kredi yok." : `Okunuyor… (${error})`}</p>}</div>;
+  if (!data || !acc) return <div className="space-y-3"><div className="sheet h-32 animate-pulse" aria-label="Yükleniyor" />{error && <ErrorNote raw={error} short={error.includes("UnknownLoan") ? "Böyle bir kredi yok." : "Okunuyor… ağ yoğun olabilir, birazdan tekrar denenecek."} className="text-sm font-medium text-[#4a3a0c]" />}</div>;
 
   const { loan: l, profile: p, clock } = data;
   const isBorrower = same(l.borrower, acc.address);
@@ -39,8 +41,11 @@ export function LoanView({ id }: { id: number }) {
   const interval = Number(l.interval);
   const fundedAt = Number(l.fundedAt);
 
-  const lowFund = data.balance < l.principal;
-  const lowPay = data.balance < data.due;
+  // Gaz payı: tutar + küçük tampon yoksa uyar ve kilitle.
+  const GAS_BUFFER = parseEther("0.01");
+  const lowFund = data.balance < l.principal + GAS_BUFFER;
+  const lowPay = data.balance < data.due + GAS_BUFFER;
+  const lowRepayAll = data.balance < remaining + GAS_BUFFER;
   const step: 1 | 2 | 3 = l.status === S.Requested ? 2 : l.status === S.Cancelled ? 1 : 3;
   const outcome = l.status === S.Repaid ? "repaid" : l.status === S.Defaulted ? "defaulted" : l.status === S.Cancelled ? "cancelled" : undefined;
   const warn = "rounded border border-gold bg-[#f6ecd0] p-3 text-sm text-[#4a3a0c]";
@@ -105,14 +110,14 @@ export function LoanView({ id }: { id: number }) {
           {l.status === S.Active && isBorrower && (
             <>
               <button className="btn" disabled={busy || lowPay} onClick={() => act("Taksit ödemesi", "payInstallment", [bid], data.due)}>{busy ? "Gönderiliyor…" : `Taksiti öde (${mon(data.due)} MON)`}</button>
-              <button className="btn-quiet" disabled={busy || data.balance < remaining} onClick={() => act("Tüm borç ödemesi", "repayAll", [bid], remaining)}>Tümünü öde ({mon(remaining)} MON)</button>
+              <button className="btn-quiet" disabled={busy || lowRepayAll} onClick={() => act("Tüm borç ödemesi", "repayAll", [bid], remaining)}>Tümünü öde ({mon(remaining)} MON)</button>
             </>
           )}
           {l.status === S.Active && data.defaultable && <button className="btn-danger" disabled={busy} onClick={() => act("Temerrüt bildirimi", "reportDefault", [bid])}>Temerrüt bildir</button>}
           {data.pending > 0n && <button className="btn-quiet" disabled={busy} onClick={() => act("Çekim", "withdraw", [])}>Bekleyen {mon(data.pending)} MON’u çek</button>}
         </section>
-        {canFund && lowFund && <p role="alert" className={warn}>Bakiyen yetersiz: kefil olmak için {mon(l.principal)} MON gerekli, bakiyen {mon(data.balance)} MON.</p>}
-        {l.status === S.Active && isBorrower && lowPay && <p role="alert" className={warn}>Bakiyen bu taksite yetmiyor ({mon(data.due)} MON gerekli).</p>}
+        {canFund && lowFund && <p role="alert" className={warn}>Bakiyen yetersiz: kefil olmak için {mon(l.principal)} MON + gaz payı (0.01 MON) gerekli, bakiyen {mon(data.balance)} MON.</p>}
+        {l.status === S.Active && isBorrower && lowPay && <p role="alert" className={warn}>Bakiyen bu taksite yetmiyor ({mon(data.due)} MON + gaz payı 0.01 MON gerekli).</p>}
         {l.status === S.Requested && !canFund && !isBorrower && <p className="text-sm text-muted">Bu talep başka bir kefile ayrılmış.</p>}
         {l.status === S.Repaid && <p className="rounded border border-seal p-3 text-sm font-medium text-seal">Ödendi. Teminat borçluya döndü, itibar güncellendi.</p>}
         {l.status === S.Defaulted && <p className="rounded border border-stamp p-3 text-sm font-medium text-stamp">Temerrüde düştü. Teminat kefile geçti, borçlunun sicili kalıcı olarak işaretlendi.</p>}

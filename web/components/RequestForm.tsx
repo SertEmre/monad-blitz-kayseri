@@ -6,6 +6,10 @@ import { loadQuote, mon, ZERO } from "@/lib/kefalet";
 import { sendKefalet } from "@/lib/tx";
 import { usePoll } from "@/lib/usePoll";
 
+// Gaz payı: teminat + bu tampon bakiyede yoksa uyar ve kilitle.
+const GAS_BUFFER = parseEther("0.01");
+const MAX_INSTALLMENTS = 12; // Kefalet.MAX_INSTALLMENTS
+
 const INTERVALS = [
   { v: 60n, t: "60 saniye (deneme)" },
   { v: 86400n, t: "1 gün" },
@@ -14,7 +18,7 @@ const INTERVALS = [
 
 export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; balance?: bigint; onDone: () => void }) {
   const [amount, setAmount] = useState("0.5");
-  const [n, setN] = useState(3);
+  const [nText, setNText] = useState("3");
   const [interval, setIv] = useState(60n);
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
@@ -22,17 +26,22 @@ export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; 
   const principal = useMemo(() => {
     try { const p = parseEther(amount.replace(",", ".")); return p > 0n ? p : null; } catch { return null; }
   }, [amount]);
+  const n = /^\d+$/.test(nText) ? Number(nText) : 0;
+  const nOk = Number.isInteger(n) && n >= 1 && n <= MAX_INSTALLMENTS;
   const whoOk = who.trim() === "" || isAddress(who.trim());
 
-  const { data: q, error } = usePoll(
-    principal ? () => loadQuote(acc.address, principal, n) : null,
-    principal ? `${acc.address}:${principal}:${n}` : "",
+  const quoteKey = principal && nOk ? `${acc.address}:${principal}:${n}:${interval}` : "";
+  const { data: polled, error } = usePoll(
+    quoteKey ? () => loadQuote(acc.address, principal!, n).then((q) => ({ key: quoteKey, q })) : null,
+    quoteKey,
     8000,
   );
+  // Eski girdiye ait quote (veya hata sonrası kalan) asla kullanılmaz.
+  const q = polled && polled.key === quoteKey ? polled.q : null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!principal || !q || !whoOk) return;
+    if (!principal || !q || !whoOk || !nOk || lowBal) return;
     setBusy(true);
     const designated = (who.trim() || ZERO) as Address;
     const r = await sendKefalet(acc, "Kredi talebi", "requestLoan", [principal, n, interval, designated], q.collateral);
@@ -40,7 +49,7 @@ export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; 
     if (r) onDone();
   }
 
-  const lowBal = !!q && balance !== undefined && balance < q.collateral;
+  const lowBal = !!q && balance !== undefined && balance < q.collateral + GAS_BUFFER;
   return (
     <form onSubmit={submit} className="sheet sheet-pad" aria-busy={busy}>
       <h2 className="text-xl">1 · Kredi iste</h2>
@@ -51,7 +60,9 @@ export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; 
           {!principal && <span className="block text-xs font-normal text-stamp">Geçerli bir tutar yaz.</span>}
         </label>
         <label className="text-sm font-medium">Taksit sayısı
-          <input className="field num mt-1" type="number" min={1} max={12} value={n} onChange={(e) => setN(Math.min(12, Math.max(1, Number(e.target.value) || 1)))} />
+          <input className="field num mt-1" type="number" step={1} min={1} max={MAX_INSTALLMENTS} inputMode="numeric" value={nText}
+            onChange={(e) => setNText(e.target.value)} onKeyDown={(e) => { if ([".", ",", "-", "+", "e", "E"].includes(e.key)) e.preventDefault(); }} aria-invalid={!nOk} />
+          {!nOk && <span className="block text-xs font-normal text-stamp">1 ile {MAX_INSTALLMENTS} arasında tam sayı yaz.</span>}
         </label>
         <label className="col-span-2 text-sm font-medium sm:col-span-1">Taksit aralığı
           <select className="field mt-1" value={String(interval)} onChange={(e) => setIv(BigInt(e.target.value))}>
@@ -75,12 +86,12 @@ export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; 
             <Row k="Eline geçecek" v={`${mon(principal - q.fee)} MON`} strong />
           </>
         ) : (
-          <div className="col-span-2 text-muted">{error ? "Önizleme okunamadı (ağ yoğun olabilir), birazdan tekrar denenecek." : principal ? "Hesaplanıyor…" : "Önizleme için geçerli bir tutar yaz."}</div>
+          <div className="col-span-2 text-muted">{principal && nOk ? (error ? "Önizleme bekleniyor: okunamadı (ağ yoğun olabilir), birazdan tekrar denenecek." : "Önizleme bekleniyor…") : "Önizleme için geçerli bir tutar ve taksit sayısı yaz."}</div>
         )}
       </dl>
-      {lowBal && <p role="alert" className="mt-3 text-sm font-medium text-stamp">Bakiyen teminata yetmiyor ({q && mon(q.collateral)} MON gerekli). Önce test MON yükle.</p>}
-      <button className="btn mt-4 w-full sm:w-auto" disabled={busy || !q || !principal || !whoOk || lowBal}>
-        {busy ? "İmzalanıyor, gönderiliyor…" : "Talebi aç ve teminatı kilitle"}
+      {lowBal && <p role="alert" className="mt-3 text-sm font-medium text-stamp">Bakiyen yetmiyor ({q && mon(q.collateral)} MON teminat + 0.01 MON gaz payı gerekli). Önce test MON yükle.</p>}
+      <button className="btn mt-4 w-full sm:w-auto" disabled={busy || !q || !principal || !nOk || !whoOk || lowBal}>
+        {busy ? "İmzalanıyor, gönderiliyor…" : !q && principal && nOk ? "Önizleme bekleniyor" : "Talebi aç ve teminatı kilitle"}
       </button>
     </form>
   );
