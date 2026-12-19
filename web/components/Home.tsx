@@ -9,6 +9,7 @@ import { dur, KEFALET_ADDRESS, loadHome, mon, S, same, short, ZERO, type Loan } 
 import { sendKefalet } from "@/lib/tx";
 import { usePoll } from "@/lib/usePoll";
 import { ErrorNote } from "./ErrorNote";
+import { HeroArt } from "./HeroArt";
 import { itemV, listV, T } from "./motion";
 import { RequestForm } from "./RequestForm";
 import { Chevron, Empty, LoanCard, Skeleton } from "./ui";
@@ -87,7 +88,8 @@ export function HomeView({ tab, onTab, counts, notice, al, kefil, kredilerim }: 
   const panels: Record<Tab, React.ReactNode> = { al, kefil, kredilerim };
   return (
     <div className="mx-auto w-full max-w-[640px]">
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={T.enter}>
+      <motion.div className="relative" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={T.enter}>
+        <HeroArt />
         <h1 className="text-[clamp(30px,4.2vw,44px)] font-medium leading-[1.08] text-text">Tanıdığın kefil olsun, borcun zincirde dursun</h1>
         <p className="mt-4 max-w-[54ch] text-body text-text-2 sm:text-lead">%15 teminatı sen koyarsın, parayı kefilin verir. Taksitler ona akar, her işlemin onay süresi milisaniyeyle ölçülür.</p>
       </motion.div>
