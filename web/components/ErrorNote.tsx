@@ -2,13 +2,14 @@
 const RULES: [RegExp, string][] = [
   [/user rejected|user denied|rejected the request/i, "İşlemi sen reddettin, hiçbir şey gönderilmedi."],
   [/insufficient funds|exceeds the balance|InsufficientFunds/i, "Bakiyen yetmiyor (tutar + gas)."],
-  [/429|rate.?limit|too many requests/i, "Ağ yoğun, birazdan tekrar denenecek."],
+  [/(?<![0-9a-fA-Fx])429(?![0-9a-fA-F])|rate.?limit|too many requests/i, "Ağ yoğun, birazdan tekrar denenecek."],
   [/UnknownLoan/i, "Böyle bir kredi yok."],
   [/returned no data|execution reverted|reverted|revert/i, "Kontrat bu isteği yanıtlamadı ya da reddetti. Birazdan tekrar denenecek."],
   [/timeout|timed out|fetch failed|network|HTTP request failed|failed to fetch/i, "Ağ yoğun, okuma birazdan tekrar denenecek."],
 ];
 
-const TURKISH = /[çğıöşüÇĞİÖŞÜ]/;
+// lib/kefalet.ts humanError ve lib/tx.ts'in ürettiği bilinen Türkçe mesajların başlangıçları (güvenilir, olduğu gibi gösterilir).
+const TRUSTED = /^(Tutar tutmuyor:|Tutar, taksit sayısı|Bu kredi artık|Bunu yalnız borçlu|Kendine kefil|Bu talep belli bir kefile|Vade ve ek süre|En fazla 3 açık|Çekilecek bakiye|Transfer başarısız|Böyle bir kredi yok|Yetkin yok|İşlem çakıştı|Kontrat reddetti:|Bakiyen yetmiyor|Kontrat adresi ayarlanmadı)/;
 
 export function friendly(raw: string, fallback: string): string {
   for (const [re, msg] of RULES) if (re.test(raw)) return msg;
@@ -16,14 +17,13 @@ export function friendly(raw: string, fallback: string): string {
 }
 
 export function ErrorNote({ raw, fallback = "Bir sorun oluştu, birazdan tekrar denenecek.", short, className = "", role = "alert" }: {
-  raw: string; fallback?: string; short?: string; className?: string; role?: "alert" | "status";
+  raw: unknown; fallback?: string; short?: string; className?: string; role?: "alert" | "status";
 }) {
-  const known = RULES.some(([re]) => re.test(raw));
-  // Zaten kısa Türkçe (humanError çıktısı) ise olduğu gibi göster, ham metin saklanacak bir şey yoksa details yok.
-  const alreadyHuman = !known && TURKISH.test(raw) && raw.length < 140 && !/\n/.test(raw);
-  const msg = short ?? (alreadyHuman ? raw : friendly(raw, fallback));
+  const text = typeof raw === "string" ? raw : raw == null ? "" : (() => { try { return raw instanceof Error ? raw.message : String(raw); } catch { return ""; } })();
+  const alreadyHuman = TRUSTED.test(text.trim());
+  const msg = short ?? (alreadyHuman ? text.trim() : friendly(text, fallback));
   const showRaw = !alreadyHuman || short !== undefined;
-  const oneLine = raw.replace(/\s+/g, " ").trim().slice(0, 140);
+  const oneLine = text.replace(/\s+/g, " ").trim().slice(0, 140);
   return (
     <div role={role} className={className}>
       <span>{msg}</span>
