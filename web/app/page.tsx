@@ -1,7 +1,5 @@
-export default function Home() {
-  return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <h1 className="text-3xl font-semibold">Monad Blitz Kayseri</h1>
-    </main>
-  );
+import { Home } from "@/components/Home";
+
+export default function Page() {
+  return <Home />;
 }
