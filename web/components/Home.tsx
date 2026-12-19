@@ -5,6 +5,7 @@ import { KEFALET_ADDRESS, mon, S, same, short, STATUS, loadHome, type Loan } fro
 import { usePoll } from "@/lib/usePoll";
 import { AccountCard } from "./AccountCard";
 import { RequestForm } from "./RequestForm";
+import { Steps } from "./Steps";
 
 export function Home() {
   const acc = useAccount();
@@ -20,27 +21,39 @@ export function Home() {
   const mineList = data?.list.filter((x) => mineSet.has(x.id)).reverse() ?? [];
   const backedList = data?.list.filter((x) => backedSet.has(x.id)).reverse() ?? [];
 
+  const latest = mineList[0]?.loan ?? backedList[0]?.loan;
+  const step: 1 | 2 | 3 = !latest ? 1 : latest.status === S.Requested ? 2 : 3;
+  const outcome = latest?.status === S.Repaid ? "repaid" : latest?.status === S.Defaulted ? "defaulted" : latest?.status === S.Cancelled ? "cancelled" : undefined;
+
   return (
-    <div className="space-y-5">
-      <AccountCard balance={data?.balance} profile={data?.profile} premiumBps={data?.premiumBps} />
-      {!KEFALET_ADDRESS && (
-        <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          Kontrat adresi ayarlanmadı. <code>NEXT_PUBLIC_KEFALET_ADDRESS</code> doldurulunca talepler burada görünür.
-        </p>
-      )}
-      {error && <p className="text-sm text-amber-800">Ağ yoğun olabilir, okuma tekrar denenecek. ({error})</p>}
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="min-w-0 space-y-8">
+        <section aria-label="Özet">
+          <h1 className="max-w-[22ch] text-4xl leading-[1.1] sm:text-5xl">Her taksit, bir sonraki krediyi ucuzlatır.</h1>
+          <p className="mt-3 max-w-[60ch] text-muted">Kuzenine kefil ol, parası takvimle geri gelsin. Borçlu %15 teminat koyar; düzgün öderse geri alır, ödemezse teminat kefile geçer. Hepsi zincirde, saniyeler içinde.</p>
+          <div className="mt-5"><Steps current={step} outcome={outcome} /></div>
+        </section>
 
-      {acc && KEFALET_ADDRESS && <RequestForm acc={acc} onDone={refresh} />}
+        {!KEFALET_ADDRESS && (
+          <p className="rounded border border-gold bg-[#f6ecd0] p-3 text-sm text-[#4a3a0c]">
+            Kontrat adresi ayarlanmadı. <code>NEXT_PUBLIC_KEFALET_ADDRESS</code> doldurulunca talepler burada görünür.
+          </p>
+        )}
+        {error && <p role="alert" className="rounded border border-gold bg-[#f6ecd0] p-3 text-sm text-[#4a3a0c]">Ağ yoğun, okuma birazdan tekrar denenecek. <span className="num text-xs">({error})</span></p>}
 
-      <Section title="Kefil bekleyen talepler" hint="Birine kefil olursan parayı sen verirsin; taksitler sana akar.">
-        {!data ? <Skeleton /> : open.length === 0 ? <Empty>Henüz talep yok.</Empty> : open.map((x) => <Row key={x.id} id={x.id} loan={x.loan} me={acc?.address} />)}
-      </Section>
-      <Section title="Kredilerim" hint="Borçlu olduklarının.">
-        {!data ? <Skeleton /> : mineList.length === 0 ? <Empty>Henüz kredin yok.</Empty> : mineList.map((x) => <Row key={x.id} id={x.id} loan={x.loan} me={acc?.address} />)}
-      </Section>
-      <Section title="Kefil olduklarım" hint="Parasını verdiklerin.">
-        {!data ? <Skeleton /> : backedList.length === 0 ? <Empty>Henüz kimseye kefil olmadın.</Empty> : backedList.map((x) => <Row key={x.id} id={x.id} loan={x.loan} me={acc?.address} />)}
-      </Section>
+        {acc && KEFALET_ADDRESS && <RequestForm acc={acc} balance={data?.balance} onDone={refresh} />}
+
+        <Section title="Kefil bekleyen talepler" hint="Birine kefil olursan parayı sen verirsin; taksitler sana akar.">
+          {!data ? <Skeleton /> : open.length === 0 ? <Empty>Şu an kefil bekleyen talep yok. Yukarıdan bir talep aç.</Empty> : open.map((x) => <Row key={x.id} id={x.id} loan={x.loan} me={acc?.address} />)}
+        </Section>
+        <Section title="Kredilerim" hint="Borçlu olduklarının.">
+          {!data ? <Skeleton /> : mineList.length === 0 ? <Empty>Henüz kredin yok.</Empty> : mineList.map((x) => <Row key={x.id} id={x.id} loan={x.loan} me={acc?.address} />)}
+        </Section>
+        <Section title="Kefil olduklarım" hint="Parasını verdiklerin.">
+          {!data ? <Skeleton /> : backedList.length === 0 ? <Empty>Henüz kimseye kefil olmadın.</Empty> : backedList.map((x) => <Row key={x.id} id={x.id} loan={x.loan} me={acc?.address} />)}
+        </Section>
+      </div>
+      <div className="lg:sticky lg:top-6 lg:self-start"><AccountCard balance={data?.balance} profile={data?.profile} premiumBps={data?.premiumBps} /></div>
     </div>
   );
 }
@@ -48,24 +61,31 @@ export function Home() {
 function Section({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <p className="mb-2 text-sm text-stone-500">{hint}</p>
+      <div className="rule-top pt-2">
+        <h2 className="text-xl">{title}</h2>
+        <p className="mb-3 text-sm text-muted">{hint}</p>
+      </div>
       <div className="space-y-2">{children}</div>
     </section>
   );
 }
-const Empty = ({ children }: { children: React.ReactNode }) => <p className="rounded-xl border border-dashed border-stone-300 p-4 text-sm text-stone-500">{children}</p>;
-const Skeleton = () => <div className="h-14 animate-pulse rounded-xl bg-stone-100" />;
+const Empty = ({ children }: { children: React.ReactNode }) => <p className="rounded border border-dashed border-[#a89f88] p-4 text-sm text-muted">{children}</p>;
+const Skeleton = () => <div className="sheet h-16 animate-pulse" aria-label="Yükleniyor" />;
+
+export function StatusTag({ status }: { status: number }) {
+  const tone = status === S.Active ? "bg-seal text-white" : status === S.Repaid ? "border border-seal text-seal" : status === S.Defaulted ? "bg-stamp text-white" : "border border-[#a89f88] text-muted";
+  return <span className={`shrink-0 rounded-sm px-2 py-0.5 text-xs font-semibold ${tone}`}>{STATUS[status]}</span>;
+}
 
 function Row({ id, loan, me }: { id: number; loan: Loan; me?: string }) {
   const role = same(loan.borrower, me) ? "borçlu" : same(loan.guarantor, me) ? "kefil" : "";
   return (
-    <Link href={`/kredi/${id}`} className="flex items-center justify-between rounded-xl border border-stone-200 bg-white p-3 hover:border-stone-400">
-      <div>
-        <div className="font-medium">#{id} · {mon(loan.principal)} MON · {loan.installments} taksit</div>
-        <div className="text-xs text-stone-500">{short(loan.borrower)}{role && ` · sen ${role}sin`}</div>
+    <Link href={`/kredi/${id}`} className="sheet flex min-h-14 items-center justify-between gap-3 p-3 hover:border-ink">
+      <div className="min-w-0">
+        <div className="font-medium"><span className="num text-muted">#{id}</span> · <span className="num">{mon(loan.principal)} MON</span> · {loan.installments} taksit</div>
+        <div className="num text-xs text-muted">{short(loan.borrower)}{role && <span className="font-sans"> · sen {role}sin</span>}</div>
       </div>
-      <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs">{STATUS[loan.status]}</span>
+      <StatusTag status={loan.status} />
     </Link>
   );
 }

@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Fraunces } from "next/font/google";
+import Link from "next/link";
 import "./globals.css";
 import { TxBanner } from "@/components/TxBanner";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin", "latin-ext"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
   title: "Kefalet",
@@ -20,18 +15,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="tr"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="tr" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <main className="mx-auto w-full max-w-xl px-4 pb-32 pt-6">
-          <header className="mb-5">
-            <p className="text-sm font-semibold tracking-wide text-accent">Kefalet</p>
-            <h1 className="mt-1 text-2xl font-bold leading-tight">Senet yok, noter yok. Kefilin var.</h1>
-            <p className="text-sm text-stone-500">No paperwork. Just someone who vouches for you.</p>
-            <p className="mt-2 text-sm text-stone-700">Her ödediğin taksit bir sonraki kredini ucuzlatır. Kuzenine kefil ol, parası takvimle geri gelsin.</p>
-          </header>
+        <a href="#icerik" className="skip">İçeriğe geç</a>
+        <header className="border-b-2 border-ink">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-6">
+            <Link href="/" className="display text-2xl font-bold text-ink">Kefalet</Link>
+            <p className="text-sm text-muted">Monad testnet · senet yok, noter yok, kefilin var</p>
+          </div>
+        </header>
+        <main id="icerik" className="mx-auto w-full max-w-6xl px-4 pb-72 pt-6 sm:px-6 lg:pb-16">
           {children}
         </main>
         <TxBanner />
