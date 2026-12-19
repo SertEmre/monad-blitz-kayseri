@@ -17,7 +17,17 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   useEffect(() => {
     if (!open) return;
     const back = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onClose(); return; }
+      // odak tuzağı: Tab çekmece içinde döner
+      if (e.key !== "Tab" || !panel.current) return;
+      const f = Array.from(panel.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])'))
+        .filter((x) => x.offsetParent !== null);
+      if (!f.length) { e.preventDefault(); return; }
+      const first = f[0], last = f[f.length - 1], a = document.activeElement;
+      if (e.shiftKey && (a === first || a === panel.current)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (a === last || !panel.current.contains(a))) { e.preventDefault(); first.focus(); }
+    };
     document.addEventListener("keydown", onKey);
     requestAnimationFrame(() => panel.current?.focus());
     return () => { document.removeEventListener("keydown", onKey); back?.focus?.(); };

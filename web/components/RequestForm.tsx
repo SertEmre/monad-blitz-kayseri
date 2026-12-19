@@ -1,10 +1,11 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { isAddress, parseEther, type Address } from "viem";
 import type { PrivateKeyAccount } from "viem/accounts";
 import { loadQuote, mon, short, ZERO } from "@/lib/kefalet";
 import { sendKefalet } from "@/lib/tx";
+import { useTx } from "@/lib/txStore";
 import { usePoll } from "@/lib/usePoll";
 import { T } from "./motion";
 
@@ -19,6 +20,7 @@ const INTERVALS = [
 ];
 const PRESETS = ["0.1", "0.5", "1", "2"];
 const STEPS = ["Tutar", "Taksit", "Kefil", "Onay"] as const;
+const ARM_MS = 600; // adım geçiş animasyonundan biraz uzun
 
 export type Quote = { collateral: bigint; premiumBps: number; installment: bigint; totalDue: bigint; fee: bigint };
 
@@ -29,6 +31,8 @@ export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; 
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
+  // Bekleyen tx (bu formdan ya da başka yerden) varken gönderim kilitli; sekme değişip form yeniden kurulsa da geçerli.
+  const txBusy = useTx().kind === "busy";
 
   const principal = useMemo(() => {
     try { const p = parseEther(amount.replace(",", ".")); return p > 0n ? p : null; } catch { return null; }
@@ -48,7 +52,7 @@ export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; 
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!principal || !q || !whoOk || !nOk || lowBal) return;
+    if (!principal || !q || !whoOk || !nOk || lowBal || busy || txBusy) return;
     setBusy(true);
     const designated = (who.trim() || ZERO) as Address;
     const r = await sendKefalet(acc, "Kredi talebi", "requestLoan", [principal, n, interval, designated], q.collateral);
@@ -60,7 +64,7 @@ export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; 
   return (
     <RequestFormView
       amount={amount} setAmount={setAmount} nText={nText} setNText={setNText} interval={interval} setIv={setIv} who={who} setWho={setWho}
-      principal={principal} nOk={nOk} whoOk={whoOk} q={q} quoteError={!!error} busy={busy} lowBal={lowBal} onSubmit={submit}
+      principal={principal} nOk={nOk} whoOk={whoOk} q={q} quoteError={!!error} busy={busy || txBusy} lowBal={lowBal} onSubmit={submit}
       step={step} setStep={setStep}
     />
   );
@@ -75,9 +79,17 @@ export function RequestFormView(p: {
 }) {
   const { principal, nOk, whoOk, q, busy, lowBal, step } = p;
   const [dir, setDir] = useState(1);
+  // Onay adımına girişten sonra kısa süre gönderim kapalı: hızlı çift tık özet görülmeden requestLoan göndermesin.
+  const [armed, setArmed] = useState(true);
+  const armTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [mode, setMode] = useState<"open" | "named">(p.who.trim() ? "named" : "open");
   const stepOk = [!!principal, nOk, whoOk && (mode === "open" || p.who.trim() !== ""), !!q && !lowBal][step];
-  const go = (to: number) => { setDir(to > step ? 1 : -1); p.setStep(to); };
+  const go = (to: number) => {
+    setDir(to > step ? 1 : -1);
+    clearTimeout(armTimer.current);
+    if (to === STEPS.length - 1) { setArmed(false); armTimer.current = setTimeout(() => setArmed(true), ARM_MS); }
+    p.setStep(to);
+  };
   const last = step === STEPS.length - 1;
   const n = Number(p.nText);
   const iv = INTERVALS.find((i) => i.v === p.interval)?.t ?? "";
@@ -85,7 +97,7 @@ export function RequestFormView(p: {
   return (
     <form
       id="talep"
-      onSubmit={(e) => { if (!last) { e.preventDefault(); if (stepOk) go(step + 1); return; } p.onSubmit(e); }}
+      onSubmit={(e) => { if (!last) { e.preventDefault(); if (stepOk) go(step + 1); return; } if (!armed || busy) { e.preventDefault(); return; } p.onSubmit(e); }}
       className="panel overflow-hidden"
       aria-busy={busy}
     >
@@ -236,10 +248,10 @@ export function RequestFormView(p: {
         <div className="flex gap-2">
           {step > 0 && <button type="button" className="btn-quiet min-h-11" disabled={busy} onClick={() => go(step - 1)}>Geri</button>}
           {last
-            ? <button className="btn" disabled={busy || !q || !principal || !nOk || !whoOk || lowBal}>
+            ? <button key="gonder" className="btn" disabled={!armed || busy || !q || !principal || !nOk || !whoOk || lowBal}>
                 {busy ? "İmzalanıyor, gönderiliyor…" : !q ? "Önizleme bekleniyor" : "Talebi aç ve teminatı kilitle"}
               </button>
-            : <button className="btn" disabled={!stepOk}>Devam</button>}
+            : <button key="devam" className="btn" disabled={!stepOk}>Devam</button>}
         </div>
       </div>
     </form>
