@@ -8,6 +8,8 @@ import { setTx } from "./txStore";
 type Fn = "requestLoan" | "cancelRequest" | "fundLoan" | "payInstallment" | "repayAll" | "reportDefault" | "withdraw";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const is429 = (e: unknown) => /429|rate.?limit|too many requests/i.test(String((e as Error)?.message ?? e) + String((e as { details?: string })?.details ?? ""));
+const REVERT_MSG = "İşlem zincirde geri alındı.";
+const isReceiptRevert = (e: unknown) => /receipt.*revert|revert.*receipt|ReceiptRevert|execution reverted/i.test(String((e as Error)?.name ?? "") + String((e as Error)?.message ?? e));
 const landed = (e: unknown) => /already known|nonce too low|already imported/i.test(String((e as Error)?.message ?? e));
 
 // Tx'ler paralel değil sırayla gider (tek kuyruk).
@@ -49,14 +51,17 @@ async function exec(account: PrivateKeyAccount, label: string, functionName: Fn,
     // 429'da AYNI imzalı ham tx yeniden gönderilir (nonce artmaz).
     for (let i = 0; ; i++) {
       try {
-        const rc = await publicClient.sendRawTransactionSync({ serializedTransaction: raw });
+        const rc = await publicClient.sendRawTransactionSync({ serializedTransaction: raw, throwOnReceiptRevert: true });
+        if (rc.status === "reverted") throw new Error(REVERT_MSG);
         const ms = Math.round(performance.now() - t0);
         setTx({ kind: "done", label, ms, hash: rc.transactionHash });
         return { hash: rc.transactionHash, ms };
       } catch (e) {
+        if ((e as Error)?.message === REVERT_MSG) throw e;
+        if (isReceiptRevert(e)) throw new Error(REVERT_MSG);
         if (landed(e)) {
           const rc = await publicClient.waitForTransactionReceipt({ hash, timeout: 20_000 });
-          if (rc.status === "reverted") throw new Error("İşlem zincirde geri alındı.");
+          if (rc.status === "reverted") throw new Error(REVERT_MSG);
           const ms = Math.round(performance.now() - t0);
           setTx({ kind: "done", label, ms, hash });
           return { hash, ms };
