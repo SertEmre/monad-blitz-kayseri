@@ -12,7 +12,7 @@ const INTERVALS = [
   { v: 604800n, t: "1 hafta" },
 ];
 
-export function RequestForm({ acc, onDone }: { acc: PrivateKeyAccount; onDone: () => void }) {
+export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; balance?: bigint; onDone: () => void }) {
   const [amount, setAmount] = useState("0.5");
   const [n, setN] = useState(3);
   const [interval, setIv] = useState(60n);
@@ -40,29 +40,31 @@ export function RequestForm({ acc, onDone }: { acc: PrivateKeyAccount; onDone: (
     if (r) onDone();
   }
 
+  const lowBal = !!q && balance !== undefined && balance < q.collateral;
   return (
-    <form onSubmit={submit} className="rounded-2xl border border-stone-200 bg-white p-4">
-      <h2 className="text-lg font-semibold">Kredi iste</h2>
-      <p className="text-sm text-stone-500">Tanıdığın biri kefil olup parayı verir. Sen %15 teminat koyarsın, düzgün ödersen geri alırsın.</p>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <label className="text-sm">Tutar (MON)
-          <input className="field mt-1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+    <form onSubmit={submit} className="sheet sheet-pad" aria-busy={busy}>
+      <h2 className="text-xl">1 · Kredi iste</h2>
+      <p className="mt-1 max-w-[60ch] text-sm text-muted">Tanıdığın biri kefil olup parayı verir. Sen %15 teminat koyarsın, düzgün ödersen geri alırsın.</p>
+      <fieldset disabled={busy} className="mt-4 grid grid-cols-2 gap-4">
+        <label className="text-sm font-medium">Tutar (MON)
+          <input className="field num mt-1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={!principal} />
+          {!principal && <span className="block text-xs font-normal text-stamp">Geçerli bir tutar yaz.</span>}
         </label>
-        <label className="text-sm">Taksit sayısı
-          <input className="field mt-1" type="number" min={1} max={12} value={n} onChange={(e) => setN(Math.min(12, Math.max(1, Number(e.target.value) || 1)))} />
+        <label className="text-sm font-medium">Taksit sayısı
+          <input className="field num mt-1" type="number" min={1} max={12} value={n} onChange={(e) => setN(Math.min(12, Math.max(1, Number(e.target.value) || 1)))} />
         </label>
-        <label className="col-span-2 text-sm">Taksit aralığı
+        <label className="col-span-2 text-sm font-medium sm:col-span-1">Taksit aralığı
           <select className="field mt-1" value={String(interval)} onChange={(e) => setIv(BigInt(e.target.value))}>
             {INTERVALS.map((i) => <option key={i.v} value={String(i.v)}>{i.t}</option>)}
           </select>
         </label>
-        <label className="col-span-2 text-sm">Kefil adresi <span className="text-stone-400">(boşsa herkese açık)</span>
-          <input className="field mt-1 font-mono text-xs" placeholder="0x…" value={who} onChange={(e) => setWho(e.target.value)} />
-          {!whoOk && <span className="text-xs text-red-700">Geçerli bir adres değil.</span>}
+        <label className="col-span-2 text-sm font-medium sm:col-span-1">Kefil adresi <span className="font-normal text-muted">(boşsa herkese açık)</span>
+          <input className="field num mt-1 text-xs" placeholder="0x…" value={who} onChange={(e) => setWho(e.target.value)} aria-invalid={!whoOk} />
+          {!whoOk && <span className="block text-xs font-normal text-stamp">Geçerli bir adres değil.</span>}
         </label>
-      </div>
+      </fieldset>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-stone-50 p-3 text-sm">
+      <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-rule pt-3 text-sm">
         {q && principal ? (
           <>
             <Row k="Koyacağın teminat" v={`${mon(q.collateral)} MON`} />
@@ -73,16 +75,17 @@ export function RequestForm({ acc, onDone }: { acc: PrivateKeyAccount; onDone: (
             <Row k="Eline geçecek" v={`${mon(principal - q.fee)} MON`} strong />
           </>
         ) : (
-          <div className="col-span-2 text-stone-500">{error ? "Önizleme okunamadı, birazdan tekrar denenecek." : principal ? "Hesaplanıyor…" : "Geçerli bir tutar yaz."}</div>
+          <div className="col-span-2 text-muted">{error ? "Önizleme okunamadı (ağ yoğun olabilir), birazdan tekrar denenecek." : principal ? "Hesaplanıyor…" : "Önizleme için geçerli bir tutar yaz."}</div>
         )}
       </dl>
-      <button className="btn mt-3 w-full" disabled={busy || !q || !principal || !whoOk}>
-        {busy ? "Gönderiliyor…" : "Talebi aç"}
+      {lowBal && <p role="alert" className="mt-3 text-sm font-medium text-stamp">Bakiyen teminata yetmiyor ({q && mon(q.collateral)} MON gerekli). Önce test MON yükle.</p>}
+      <button className="btn mt-4 w-full sm:w-auto" disabled={busy || !q || !principal || !whoOk || lowBal}>
+        {busy ? "İmzalanıyor, gönderiliyor…" : "Talebi aç ve teminatı kilitle"}
       </button>
     </form>
   );
 }
 
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return (<><dt className="text-stone-500">{k}</dt><dd className={`text-right ${strong ? "font-semibold" : ""}`}>{v}</dd></>);
+  return (<><dt className="text-muted">{k}</dt><dd className={`num text-right ${strong ? "font-semibold text-seal" : ""}`}>{v}</dd></>);
 }

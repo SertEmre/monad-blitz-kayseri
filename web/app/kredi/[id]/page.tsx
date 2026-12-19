@@ -9,7 +9,7 @@ async function Loan({ params }: PageProps<"/kredi/[id]">) {
 
 export default function Page(props: PageProps<"/kredi/[id]">) {
   return (
-    <Suspense fallback={<div className="h-24 animate-pulse rounded-2xl bg-stone-100" />}>
+    <Suspense fallback={<div className="sheet h-32 animate-pulse" />}>
       <Loan {...props} />
     </Suspense>
   );
