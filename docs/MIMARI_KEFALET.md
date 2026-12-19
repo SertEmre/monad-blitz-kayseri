@@ -1,16 +1,17 @@
 ---
 tags: [mimari, kefalet]
 ---
-# MİMARİ — Kefalet (taslak v1, 19.12.2026 ~13:50)
+# MİMARİ — Kefalet (taslak v1.1, 19.12.2026 ~14:00)
 
 > Durum: eleştirmen ajan + düzeltme turu bekliyor. `Vx` = değiştirilebilir varsayım. Sayılar bu dokümanın sözleşmesidir; üç ajan buna göre paralel çalışır.
-> **Saat uyarısı:** brief 12:35 varsaydı; sistem saati yazım anında **13:48**. Kod dondurma 15:50 → ~2 saat. §8 planı buna göre, §9 kesme planı ilk saatten geçerli.
+> **Saat uyarısı:** sistem saati yazım anında **13:48**. **Kod dondurma KESİN 15:30** (kullanıcı), freeze 16:30. Kalan ~1 sa 40 dk; 14:00 kapsam kesme noktası korunur → §9 kesme planı ilk dakikadan geçerli.
+> **Kesinleşenler (kullanıcı, v1.1):** V1 native MON kesin · dondurma 15:30 · kefil = parayı veren yakın (borç veren) · V3 son kararı kullanıcı verir (§6'da tek öneri + yedek).
 
 ## 1. Ürün, kullanıcılar, kazan-kazan
 
 **Tek cümle:** Kefilin senedi zincirde: borçlu teminat koyar, tanıdığı kefil parayı kilitler, taksitler ve temerrüt kontratla işler, düzgün ödeyenin primi her kredide düşer.
 
-Roller: **Borçlu** (küçük esnaf, öğrenci) · **Kefil** (borçluyu tanıyan yakın; parası olan) · **Bildiren** (vadesi geçen krediyi bildiren herhangi biri; küçük ödül alır) · **İzleyici** (canlı pano, itibar profili; yalnız okur).
+Roller: **Borçlu** (küçük esnaf, öğrenci) · **Kefil** (= parayı veren yakın, yani borç veren; arayüzde adı "kefil" kalır. Borçlunun %15 teminatı kefili korur — UI bunu açıkça söyler) · **Bildiren** (vadesi geçen krediyi bildiren herhangi biri; küçük ödül alır) · **İzleyici** (canlı pano, itibar profili; yalnız okur).
 
 | Rol | Yatırır | Kazanır | Riski |
 |---|---|---|---|
@@ -161,7 +162,7 @@ Temerrütte kefilin net kaybı = `principal − alınan taksitler − 0.95 × co
 
 ## 5. Monad'a özel
 
-- **eth_sendRawTransactionSync:** tüm yazma tx'leri istemcide yerel anahtarla imzalanır (V3) → viem `walletClient.sendTransactionSync` (veya `signTransaction` + `publicClient.sendRawTransactionSync`). Tek çağrıda makbuz. Ekranda **"tx → onay: N ms"** = `performance.now()` farkı (imza sonrası → makbuz). Ölçüm `docs/03_TESTNET_LOG.md`'ye işlenir; video/README yalnız oradaki sayı.
+- **eth_sendRawTransactionSync:** tüm yazma tx'leri istemcide yerel anahtarla (mera veya burner, ikisi de viem `LocalAccount`) imzalanır (V3) → viem `walletClient.sendTransactionSync` (veya `signTransaction` + `publicClient.sendRawTransactionSync`). Tek çağrıda makbuz. Ekranda **"tx → onay: N ms"** = `performance.now()` farkı (imza sonrası → makbuz). Ölçüm `docs/03_TESTNET_LOG.md`'ye işlenir; video/README yalnız oradaki sayı.
 - **Gas:** her tx `estimateGas × 1.2` (Monad `gas_limit` üzerinden keser). Sabit limit yok.
 - **128 KB:** tek kontrat ~6–10 KB; sorun yok.
 - **block.timestamp:** 1 sn çözünürlük; vade ölçeği ≥30 s ve `GRACE` 10 s olduğundan yeterli. UI geri sayımı istemci saatiyle değil, son blok timestamp'i + yerel delta ile.
@@ -171,10 +172,17 @@ Temerrütte kefilin net kaybı = `principal − alınan taksitler − 0.95 × co
 
 ## 6. Web mimarisi (Next.js App Router, mevcut iskelet)
 
-**Kimlik/cüzdan (V3 önerisi):** üç seçenekten **yerel anahtar** yolu seçildi, çünkü `sendRawTransactionSync` + ms sayacı ancak imzayı uygulama atarsa mümkün (injected cüzdan tx'i kendisi yollar, sync makbuz ve süre ölçümü kaybolur).
-- **P0: uygulama içi cüzdan** — `generatePrivateKey()` → localStorage (rol başına ayrı tarayıcı profili/pencere). Fonlama: adres + "Kopyala" gösterilir; Emre demo öncesi deployer'dan `cast send` ile 0.3–0.6 MON yükler (gerçek tx, mock değil).
-- **P1: mera passkey** (`@category-labs/mera`): passkey'den WebAuthn PRF ile standart EOA türetir, seed/backend yok; çıktısı viem hesabı → P0 ile **aynı kod yolu** (`LocalAccount` soyutlaması). Risk: PRF desteği (Windows Hello/Chrome belirsiz; iCloud Keychain, 1Password, Google Password Manager destekli). 14:45'te çalışmıyorsa atılır.
-- **Gasless/relayer: MVP'de yok.** Gerekçe: borçlu ve kefil zaten MON gönderiyor (teminat/anapara/taksit), gas'ı da öderler; relayer bakiyesi 10 MON kuralını sağlamıyor. `reportDefault` gas'ı bounty'den fazlasıyla karşılanır. `/api/relay` 501 olarak kalır. (P2: `/api/fund` — yeni adrese tek seferlik 0.3 MON damla, rate limit; zaman kalırsa.)
+**Kimlik/cüzdan (V3 — tek öneri + yedek; son karar kullanıcıda):**
+Karşılaştırma (değerli tx'ler `msg.value` ister, her kullanıcının cüzdanında MON olmalı):
+| Seçenek | sync + ms sayacı | Fonlama | Bugünkü entegrasyon riski | Jüri etkisi |
+|---|---|---|---|---|
+| (a) Tarayıcı cüzdanı (injected) | Yok (tx'i cüzdan yollar; sync makbuz/ms ölçümü kaybolur) | Kullanıcı kendi MON'u | Düşük-orta (zincir ekleme, onay pencereleri videoda yer yer) | Sıradan |
+| (b) mera passkey | Var (yerel anahtar → viem hesap) | Yeni hesap 0 MON; adres gösterilip yüklenmeli | Orta-yüksek: npm `@category-labs/mera` (+ `@scure/bip32/bip39`), WebAuthn **PRF** şart; Windows Hello/Chrome'da PRF belirsiz (`PRF_UNAVAILABLE`), iCloud Keychain / 1Password / Google Password Manager destekli; localhost'ta WebAuthn çalışır, video makinesinde önceden denenmeli | Yüksek (organizatörün önerdiği araç, Face ID, seed yok, aynı passkey = aynı hesap) |
+| (c) Uygulama içi burner | Var | Aynı (adres yükle) | Çok düşük (`generatePrivateKey` + localStorage) | Orta (anahtar tarayıcıda; "test hesabı" dürüstçe) |
+
+**ÖNERİ: (b) mera birincil giriş, (c) burner yedek — aynı kod yolu.** Hesap katmanı tek arayüz: `getAccount(): LocalAccount`. Önce burner ile tüm akış (F1) çalışır; mera yalnız "hesap kaynağı" olarak eklenir (F2, ~30 dk). **Kesme kuralı:** 14:45'te mera video makinesinde PRF ile hesap üretmiyorsa atılır, burner'la çekilir; videoda "giriş: test cüzdanı" denir. Böylece mera riski çekirdek döngüyü asla bloklamaz.
+**Fonlama (her iki yolda):** hesap kartında adres + "Kopyala" + bakiye. Demo hesapları blitz.devnads.com "claim tokens" ile ya da deployer'dan `cast send` ile 0.3–0.6 MON yüklenir (gerçek tx). skills.devnads.com "built-in testnet faucet" ajan aracı; uygulama içinde kullanılmaz. P2: `/api/fund` damla (yalnız zaman kalırsa).
+**Gasless/relayer: MVP'de yok.** Borçlu ve kefil zaten MON gönderiyor; gas'ı da öderler. Relayer bakiyesi 10 MON kuralını sağlamıyor (deployer 9.977). `reportDefault` gas'ı bounty'den karşılanır. `/api/relay` 501 kalır.
 
 **Sayfalar:**
 | Yol | İçerik |
@@ -216,28 +224,29 @@ Taksit aralığını canlı beklemek 90 sn'ye sığmaz; bu yüzden mutlu yolda *
 | C0 (20 dk) | contract-agent (hesap2) | §3 imzaları + event + error ile derlenen **stub** `Kefalet.sol` (gövdeler `revert`), `export-abi` sıfır adresle → commit | `forge build` yeşil, `web/lib/contracts.ts` içinde Kefalet ABI |
 | C1 | contract-agent | Gövdeler + testler (aşağıda) | `forge test` yeşil, ≥ listede her madde |
 | C2 | contract-agent | Deploy (`forge script`, estimateGas×1.2), Sourcify verify, export-abi gerçek adresle, reserve-balance denemesi (§5), `03_TESTNET_LOG` | Adres + verify exact_match + 3 ölçüm satırı |
-| F1 | frontend-agent (hesap3) | C0 ABI ile 4 sayfa, `LocalAccount` soyutlaması (P0 burner), `sendTransactionSync` + ms sayacı, polling, canlı akış | `npm run build` yeşil; anvil yok → C2 adresiyle testnette mutlu yol elle |
-| F2 | frontend-agent | P1 mera (14:45'e kadar) | Passkey ile hesap açılıyor ya da atıldığı yazıldı |
+| F1 | frontend-agent (hesap3) | C0 ABI ile 4 sayfa, `getAccount(): LocalAccount` soyutlaması (önce burner), `sendTransactionSync` + ms sayacı, polling, canlı akış | `npm run build` yeşil; anvil yok → C2 adresiyle testnette mutlu yol elle |
+| F2 | frontend-agent | mera hesap kaynağı (14:45'e kadar; tutmazsa burner) | Passkey ile hesap açılıyor ya da atıldığı yazıldı |
 | Q1 | qa-pitch-agent (agy2) | `scripts/e2e.ts` (viem, 3 burner: mutlu yol + 1 taksit/30 s krediyle temerrüt), README (problem, 3 soru, adres, ölçüm, Disclosed Earlier Work, bilinen sınırlar), `VIDEO_SENARYOSU.md` doldur | e2e testnette yeşil, README tam |
 
 **Paralel başlama:** C0 ile F1 aynı anda (F1 ilk 20 dk sayfa iskeleti + metin; ABI gelince bağlar). Q1 README + senaryo hemen; e2e C2 sonrası.
 
 **Forge testleri:** mutlu yol (bakiyeler kuruşu kuruşuna, rep +1, teminat iade) · repayAll · temerrüt (bounty+kefil payı = teminat, rep −2, outstanding) · erken bildirim reddi (`NotDefaultable`, sınır: `nextDueAt+GRACE` anı ret, +1 s kabul) · gecikmiş-bildirilmemiş ödeme kabul · `WrongValue` (eksik/fazla) · `SelfGuarantee` · `NotDesignated` · yanlış statüde her fonksiyon · iptal + teminat iade · prim formülü rep 0..5 ve negatif rep · `REP_MIN_PRINCIPAL` altı rep artmaz · reddeden kefil kontratı → `pending` + `withdraw` · reentrancy saldırgan kontratı · fuzz: (principal, n) için `sum(taksitler) == totalDue` ve kontrat bakiyesi kapanışta `== feesAccrued + pending toplamı` · `withdrawFees` yalnız treasury.
 
-**Zaman planı (gerçek saat 13:50'den):**
+**Zaman planı (gerçek saat 13:50'den; dondurma 15:30):**
 | Saat | İş |
 |---|---|
-| 13:50–14:10 | Eleştirmen + düzeltme v2 (paralel: C0 stub başlayabilir, imzalar küçük değişirse yeniden export) |
-| 14:10–14:50 | C1 test+gövde · F1 sayfalar · Q1 README/senaryo |
-| 14:50–15:05 | C2 deploy+verify+export · F1 testnete bağlanır |
-| 15:05–15:35 | Uçtan uca elle + e2e, hata düzeltme, ölçümler |
-| 15:35–15:50 | Prova, Kredi #B hazırlığı, **15:50 kod dondurma** |
-| 15:50–16:15 | 90 sn kayıt, push (public), form | 16:30 freeze |
+| 13:50–14:05 | Eleştirmen + düzeltme v2; paralelde C0 stub + F1 iskelet + Q1 README başlar |
+| **14:00** | Kapsam kesme kontrolü: §9 madde 1-2 şimdiden kesilmiş say (mera yalnız F2 süre kalırsa) |
+| 14:05–14:40 | C1 gövde+test · F1 sayfalar (C0 ABI ile) · Q1 README/senaryo |
+| 14:40–14:55 | C2 deploy+verify+export+reserve-balance denemesi · F1 testnete bağlanır · F2 mera denemesi (14:45 kes/tut) |
+| 14:55–15:20 | Uçtan uca elle + e2e, hata düzeltme, ölçümler 03_TESTNET_LOG |
+| 15:20–15:30 | Kredi #B hazırlığı, prova · **15:30 KOD DONDURMA** |
+| 15:30–16:15 | 90 sn kayıt (≤3 deneme), repo public + push, form · 16:15–16:30 tampon · **16:30 freeze** |
 
 ## 9. Kapsam kesme (öncelik sırasıyla atılır)
-Çekirdek döngü = talep → fonla → taksit öde → Repaid + itibar, ms sayacıyla, testnette. 14:50'de C1 yeşil değilse veya 15:15'te çekirdek UI çalışmıyorsa:
+Çekirdek döngü = talep → fonla → taksit öde → Repaid + itibar, ms sayacıyla, testnette. 14:40'ta C1 yeşil değilse veya 15:05'te çekirdek UI çalışmıyorsa:
 1. mera (F2) → yalnız burner.
-2. `/profil` sayfası → itibar ana sayfadaki hesap kartında.
+2. `/profil` sayfası (14:00 kontrolünde zaten kesilmiş sayılır; süre kalırsa eklenir) → itibar ana sayfadaki hesap kartında.
 3. Canlı akış (event) → yalnız view polling.
 4. `designated` kefil, `repayAll`, `withdraw`/`pending` UI (kontratta kalır, UI yok).
 5. Temerrüt videoda UI yerine `e2e.ts` çıktısı + MonadVision (kontratta kalır; asla kesilmez çünkü "itibar düşer" iddiası pitch'te).
@@ -246,17 +255,19 @@ Asla kesilmez: kontrat testleri, verify, ms sayacı, README Disclosed Earlier Wo
 ## 10. Riskler, açık sorular, varsayımlar
 
 **En büyük riskler**
-- **R1 Zaman:** 2 saat, 3 ajan, sıfırdan kontrat + 4 sayfa. Kesme planı ilk dakikadan.
+- **R1 Zaman:** ~1 sa 40 dk (15:30 dondurma), 3 ajan, sıfırdan kontrat + 4 sayfa. Kesme planı ilk dakikadan.
 - **R2 Ekonomik tutarlılık (§3.9):** kefil temerrütte büyük kayıp; borçlunun kaçma teşviki pozitif. Jüri "kefil neden yapsın?" diye sorar. Cevap: sosyal bağ + sicil; dürüstçe söylenmeli.
 - **R3 Reserve balance:** <10 MON cüzdanlardan ardışık değerli tx revert riski (§5) — deploy sonrası ilk deneme.
 - **R4 Orijinallik:** Union Finance (sosyal "vouch" kredisi), Goldfinch, Aave kredi delegasyonu benzer. Fark: tanıdık-kefil + itibarla düşen fiyat + Kayseri kefalet çerçevesi; yine de "taze fikir" puanı orta.
 - **R5 Sybil itibar çiftçiliği** testnette ucuz; prodüksiyonda REP_MIN_PRINCIPAL ve kimlik (passkey/mera ≠ insan kanıtı) gerekir.
-- **R6 Hedef kullanıcı çelişkisi:** "banka kredisi alamayan esnaf" MON ile borçlanır; gerçek kullanım stabilcoin (USDC) ister → V1 MVP'de native, gelecek işi olarak söylenir.
+- **R6 Hedef kullanıcı çelişkisi:** "banka kredisi alamayan esnaf" MON ile borçlanır; gerçek kullanım stabilcoin ister. V1 kesin native MON (organizatör testnet MON dağıtıyor, test stablecoin yok); stabilcoin gelecek işi olarak söylenir.
+- **R8 Rol modeli:** kefil burada borç veren; klasik kefalette kefil yalnız borçlu ödemezse öder (alternatif: kefil teminat kilitler, borç veren üçüncü kişi) — MVP'de seçilmedi, jüri sorarsa tek cümle.
+- **R9 mera entegrasyonu:** PRF desteği cihaz/tarayıcıya bağlı, yeni hesap 0 MON → fonlama adımı videoya sığmalı (önceden fonlanmış passkey hesabı).
 - **R7** Düz prim 60 sn vadede "yıllık faiz" olarak absürt görünür; demo ölçeği olduğu söylenmeli.
 
 **Açık sorular (eleştirmen/kullanıcı):** başkası adına ödeme (V10)? teminat itibara göre mi (§3.9)? talep süresi dolsun mu (V7)? temerrüt sonrası geç ödeme ile itibar onarımı (V13)?
 
-**Varsayımlar:** V1 native MON · V2 kredi başına aralık, demo 60 s, `block.timestamp` · V3 yerel anahtar (burner P0, mera P1), relayer yok · V4 prim `max(2%, 10% − 2%×rep)`, talepte sabitlenir, kefile gider · V5 %2 komisyon anaparadan, fon anında, borçlu öder · V6 taksit sayısı 1–12, UI 3, eşit taksit + son kalan · V7 talep süresiz, borçlu iptal eder · V8 rep +1/−2 · V9 REP_MIN_PRINCIPAL 0.05 · V10 herkes taksit ödeyebilir · V11 düz prim · V12 gecikme cezası yok, GRACE 10 s · V13 temerrüt terminal, borç yalnız kayıt · V14 bounty teminatın %5'i.
+**Varsayımlar:** V1 native MON (KESİN) · V2 kredi başına aralık, demo 60 s, `block.timestamp` · V3 öneri: mera birincil + burner yedek (aynı `LocalAccount` yolu), relayer yok — son karar kullanıcıda · V4 prim `max(2%, 10% − 2%×rep)`, talepte sabitlenir, kefile gider · V5 %2 komisyon anaparadan, fon anında, borçlu öder · V6 taksit sayısı 1–12, UI 3, eşit taksit + son kalan · V7 talep süresiz, borçlu iptal eder · V8 rep +1/−2 · V9 REP_MIN_PRINCIPAL 0.05 · V10 herkes taksit ödeyebilir · V11 düz prim · V12 gecikme cezası yok, GRACE 10 s · V13 temerrüt terminal, borç yalnız kayıt · V14 bounty teminatın %5'i.
 
 **Jüri öz-değerlendirmesi**
 | Kriter | Tahmin | Gerekçe / zayıf yer |
