@@ -88,6 +88,16 @@ bash scripts/deploy-kefalet.sh
 
 The script builds, deploys with gas estimate ×1.1, verifies on Sourcify and exports the ABI to `web/lib/`.
 
+### How to demo with MetaMask (default)
+
+1. Install MetaMask. Create **two accounts** in it: one for the borrower (Borçlu), one for the guarantor (Kefil). The same address cannot be both (`SelfGuarantee`).
+2. Load test MON into both from the faucet (`https://blitz.devnads.com` or the official Monad faucet). The guarantor needs principal + gas, the borrower needs 15% collateral + gas.
+3. Open the app and press **"MetaMask'a bağlan"**. If Monad Testnet (chainId 10143) is not in MetaMask, the app asks MetaMask to add it (RPC from `NEXT_PUBLIC_RPC_URLS` plus the official RPC, explorer MonadVision) and to switch to it.
+4. With the borrower account selected, open a request in "Kredi al" and approve it in MetaMask. Switch to the guarantor account **in MetaMask**; the app follows the active account and reloads everything. In "Kefil ol", fund the request. Switch back to pay installments.
+5. Every transaction is signed in MetaMask with real test MON and shows a MonadVision link.
+
+**Quick-try fallback:** in the account sheet choose **"Hızlı deneme"** for the in-browser burner wallets (two keys in `localStorage`, Borçlu/Kefil switch, key export/import). This is also the automatic mode when no MetaMask is installed.
+
 ## Known limitations
 
 We would rather you read these here than discover them.
@@ -96,7 +106,8 @@ We would rather you read these here than discover them.
 - **The borrower can profit by running.** In that same case the borrower keeps 9.8 MON and loses 1.5 MON of collateral: a net gain of about **8.3 MON**. The only price is a permanent bad record on that address, and a new address starts clean. Break-even default probability for the guarantor is roughly premium ÷ (loss + premium): about 10% at reputation 0, about 2.3% at reputation 4. "The guarantor earns" is only true if the borrower pays.
 - **Sybil attacks are possible.** One person can create fake guarantor addresses to inflate reputation. We limit it (reputation +1 only once per borrower–guarantor pair, min. 0.05 MON principal, max. 3 open loans per borrower, and the profile shows the count of *distinct* guarantors) but address creation is free, so it is a signal, not a defence. Each fake guarantee costs the 2% fee plus the premium, which is the only cost we impose.
 - **No recovery after default.** A defaulted loan is terminal; paying late afterwards is not supported.
-- **Wallet key lives in the browser.** The app creates a throwaway wallet stored in `localStorage` (with key export/import). Clearing browser data loses access to any locked collateral. Testnet demo only; do not use it with real funds.
+- **The ms figure means different things per wallet.** With the burner wallet it is signature → receipt (`eth_sendRawTransactionSync`). With MetaMask it is network submission → receipt: the clock starts when MetaMask returns the tx hash and stops when our RPC returns the receipt (polled every 200 ms), so the time you spend in the MetaMask approval window is excluded, and the figure includes up to ~200 ms of polling granularity plus the gap between MetaMask's RPC and ours. The ledger labels each entry with its mode.
+- **Burner wallet key lives in the browser.** In "Hızlı deneme" mode the app creates a throwaway wallet stored in `localStorage` (with key export/import). Clearing browser data loses access to any locked collateral. Testnet demo only; do not use it with real funds.
 - **Native MON, no stablecoin.** Borrowing a volatile asset is not realistic for real households; a stablecoin version is the obvious next step.
 - **Public RPC rate limits.** The testnet RPC returns HTTP 429 under load. The client retries and falls back to Ankr, but it can still be slow.
 - **No relayer, no passkey login (mera) yet.** Every user pays their own gas. Passkey login was cut.

@@ -11,7 +11,7 @@ import { CountUp, T } from "./motion";
 import { average, useLedger, useRecordLedger, type LedgerEntry } from "./txLog";
 import { MsRuler, msFmt } from "./ui";
 
-/* Canlı sayaç: imzadan makbuza geçen süre. */
+/* Canlı sayaç: burner'da imzadan, MetaMask'ta ağa gönderimden makbuza (onay penceresi sayılmaz). */
 export function useElapsed(running: boolean) {
   const [ms, setMs] = useState(0);
   useEffect(() => {
@@ -24,12 +24,14 @@ export function useElapsed(running: boolean) {
 }
 
 const AUTO_CLOSE_MS = 9000;
+// ms'nin neyi ölçtüğü, dürüst etiket.
+export const MS_LABEL = { burner: "imzadan makbuza · hızlı deneme cüzdanı", metamask: "ağa gönderimden makbuza · MetaMask onayı hariç" } as const;
 
 export function TxToast() {
   const s = useTx();
   useRecordLedger(s);
   const log = useLedger();
-  const live = useElapsed(s.kind === "busy");
+  const live = useElapsed(s.kind === "busy" && s.phase !== "wallet");
   const doneHash = s.kind === "done" ? s.hash : "";
   // Onaylanan işlem kartı birkaç saniye sonra kendiliğinden kapanır; ms başlıktaki hapta kalır.
   useEffect(() => {
@@ -62,7 +64,14 @@ export function TxMoment({ state: s, log, liveMs = 0, onClose }: { state: TxStat
   return (
     <aside aria-label="İşlem durumu" className="rounded-panel border border-line-strong bg-raised p-5 shadow-[0_16px_48px_rgb(0_0_0/0.5)]">
       <div role="status" aria-live="polite">
-        {s.kind === "busy" && (
+        {s.kind === "busy" && s.phase === "wallet" && (
+          <>
+            <Head icon={<Spinner />} title="MetaMask" label={s.label} />
+            <p className="mt-4 text-body text-text">{s.note ?? "MetaMask'ta işlemi onayla"}</p>
+            <p className="mt-2 text-small text-text-3">Süre, işlem ağa gönderildiği an başlar; onay penceresinde geçen süre sayılmaz.</p>
+          </>
+        )}
+        {s.kind === "busy" && s.phase !== "wallet" && (
           <>
             <Head icon={<Spinner />} title="Onay bekleniyor" label={s.label} />
             <Figure>{msFmt.format(liveMs)}</Figure>
@@ -74,6 +83,7 @@ export function TxMoment({ state: s, log, liveMs = 0, onClose }: { state: TxStat
           <>
             <Head icon={<Tick />} title="Onaylandı" tone="text-paid" label={s.label} />
             <Figure tone="text-accent"><CountUp key={s.hash} to={s.ms} format={(n) => msFmt.format(n)} /></Figure>
+            {s.mode && <p className="mt-1 text-cap text-text-3">{MS_LABEL[s.mode]}</p>}
             <MsRuler ms={s.ms} className="mt-4" />
             <a className="link mt-4 inline-flex min-h-6 items-baseline gap-2 text-small" href={txUrl(s.hash)} target="_blank" rel="noreferrer">
               MonadVision’da gör <span className="hex text-text-3">{short(s.hash)}</span>

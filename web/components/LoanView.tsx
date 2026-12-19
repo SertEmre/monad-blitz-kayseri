@@ -3,13 +3,14 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { parseEther } from "viem";
-import { useAccount } from "@/lib/account";
 import { addrUrl } from "@/lib/chain";
 import { dur, KEFALET_ADDRESS, loadLoan, mon, nowSec, S, same, short, ZERO, type Loan, type Profile } from "@/lib/kefalet";
 import { sendKefalet } from "@/lib/tx";
 import { useTx } from "@/lib/txStore";
 import { usePoll } from "@/lib/usePoll";
+import { useSigner, useWallet } from "@/lib/wallet";
 import { ErrorNote } from "./ErrorNote";
+import { ConnectPrompt } from "./Wallet";
 import { T } from "./motion";
 import { Chevron, Skeleton, StatusTag } from "./ui";
 
@@ -21,7 +22,8 @@ const GAS_BUFFER = parseEther("0.01");
 const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export function LoanView({ id }: { id: number }) {
-  const acc = useAccount();
+  const acc = useSigner();
+  const mmOff = useWallet()?.mode === "metamask" && !acc;
   const { data, error, errorCode, refresh } = usePoll(
     acc && KEFALET_ADDRESS ? () => loadLoan(id, acc.address) : null,
     acc && KEFALET_ADDRESS ? `${id}:${acc.address}` : "",
@@ -32,6 +34,7 @@ export function LoanView({ id }: { id: number }) {
   const txBusy = useTx().kind === "busy";
 
   if (!KEFALET_ADDRESS) return <Frame><p className="note note-warn">Kontrat adresi ayarlanmadı.</p></Frame>;
+  if (mmOff) return <Frame><ConnectPrompt /></Frame>;
   if (errorCode === "unknown-loan" && !data) return (
     <Frame>
       <p role="alert" className="note note-warn">Böyle bir kredi yok.</p>

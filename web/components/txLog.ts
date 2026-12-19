@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { TxState } from "@/lib/txStore";
 
-export type LedgerEntry = { label: string; ms: number; hash: string };
+export type LedgerEntry = { label: string; ms: number; hash: string; mode?: "burner" | "metamask" };
 
 let entries: LedgerEntry[] = [];
 const subs = new Set<() => void>();
@@ -23,7 +23,8 @@ export function useRecordLedger(s: TxState) {
   const hash = s.kind === "done" ? s.hash : "";
   const label = s.kind === "done" ? s.label : "";
   const ms = s.kind === "done" ? s.ms : 0;
-  useEffect(() => { if (hash) push({ label, ms, hash }); }, [hash, label, ms]);
+  const mode = s.kind === "done" ? s.mode : undefined;
+  useEffect(() => { if (hash) push({ label, ms, hash, mode }); }, [hash, label, ms, mode]);
 }
 
 export const average = (log: LedgerEntry[]) => (log.length ? Math.round(log.reduce((a, b) => a + b.ms, 0) / log.length) : 0);
