@@ -2,7 +2,7 @@
 
 > ⚠ **Organizatör kuralları geçerlidir → [[00_DASHBOARD]] "Resmi kurallar".** Bu dosyada eskiyenler: 2 dk canlı pitch ve slayt yok (≤90 sn ekran kaydı); freeze 16:30; kod dondurma 15:30; tarih 19.12 (20.12 değil); "Vercel + QR zorunlu" PDF'te şart değil.
 
-> Tema: **Consumer Applications on Monad** · Süre: 09:00–21:00 · Tek kişi · Puan: **%80 jüri + %20 topluluk oyu**
+> Tema: **Consumer Applications on Monad** · Süre: ~~09:00–21:00~~ (eski; kesin teslim 16:30, [[00_DASHBOARD]]) · Tek kişi · Puan: **%80 jüri + %20 topluluk oyu**
 > Son doğrulama: 19 Aralık 2026 (docs.monad.xyz, Kaskad ve Swarm repoları, miniapp template).
 > **Kural:** Bu dosyadaki ağ değerleri hackathon sabahı organizatörün paylaştığı bilgilerle çelişirse **organizatörün dediği geçerlidir**.
 
