@@ -28,7 +28,7 @@ Kural: slayt yok; gerçekten çalışan uygulamanın ekran kaydı. Başlıktaki 
 - Henüz yok, söyle: stabilcoin, mera/passkey girişi, cüzdan anahtarı tarayıcıda.
 
 ## Kayıt öncesi hazırlık listesi
-Kontrat adresi (`<KEFALET_ADDRESS>`) ve `NEXT_PUBLIC_KEFALET_ADDRESS` ayarlı, kontrat 14:55'ten beri donmuş; `web` gerçek adrese bağlı.
+Kontrat adresi (`0xa3f50a261E836B8572833429469203c4fCd00bC9`) ve `NEXT_PUBLIC_KEFALET_ADDRESS` ayarlı, kontrat 15:30'dan beri donmuş; `web` gerçek adrese bağlı.
 - [ ] **İki cüzdan (burner):** Borçlu A ≈ **0.3 MON** (teminat 0.075 + tümünü öde 0.55 − gelen 0.49 + gas payı; #B için de ayrı aşağıda). Kefil K ≈ **1.2 MON** (iki kredi × 0.5 = 1.0 + gas). Kaynak: deployer (mimari §4 bütçesi; deploy-sonrası fonlama betiği). Gas ≈ 0.01 MON/tx.
 - [ ] **Kredi #B hazırlığı:** ayrı borçlu cüzdanı B ≈ **0.15 MON** (teminat 0.075 + gas); 0.5 MON, **1 taksit, aralık 60 sn**, kefil = K. Talep + fon işlemlerini **kayıttan en az 10 dk önce** yap; kayıt sırasında vade + grace (`max(10 sn, interval/10)` = 10 sn) çoktan geçmiş olur (≈70 sn sonra bildirilebilir). `isDefaultable` true olduğunu ekranda önceden gör.
 - [ ] A'nın itibarı 0 olmalı (yeni cüzdan) → "%10 → %8" gösterilebilsin. K ile A arasında önceden Repaid kredi yok.
