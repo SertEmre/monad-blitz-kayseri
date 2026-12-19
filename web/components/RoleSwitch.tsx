@@ -19,7 +19,8 @@ export type SlotInfo = {
 };
 
 // İki yuvanın (borçlu / kefil) adresi ve bakiyesi; 15 sn'de bir ve her tx durum değişiminde okunur.
-export function useSlotInfo(): SlotInfo {
+// enabled=false (MetaMask modu): burner bakiyeleri okunmaz.
+export function useSlotInfo(enabled = true): SlotInfo {
   const slot = useSlot();
   const acc = useAccount();
   const tx = useTx();
@@ -29,7 +30,7 @@ export function useSlotInfo(): SlotInfo {
   const busy = tx.kind === "busy";
 
   useEffect(() => {
-    if (!slot) return;
+    if (!slot || !enabled) return;
     ensureSlotKey(slot);
     let dead = false;
     const load = async () => {
@@ -53,7 +54,7 @@ export function useSlotInfo(): SlotInfo {
     load();
     const t = setInterval(load, 15_000);
     return () => { dead = true; clearInterval(t); };
-  }, [slot, acc?.address, tx.kind]);
+  }, [slot, acc?.address, tx.kind, enabled]);
 
   return { slot, busy, warn, dismissWarn: () => setWarn(false), addr, bal };
 }

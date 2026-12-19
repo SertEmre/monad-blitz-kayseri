@@ -2,11 +2,11 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import { isAddress, parseEther, type Address } from "viem";
-import type { PrivateKeyAccount } from "viem/accounts";
 import { loadQuote, mon, short, ZERO } from "@/lib/kefalet";
 import { sendKefalet } from "@/lib/tx";
 import { useTx } from "@/lib/txStore";
 import { usePoll } from "@/lib/usePoll";
+import type { Signer } from "@/lib/wallet";
 import { T } from "./motion";
 
 // Gaz payı: teminat + bu tampon bakiyede yoksa uyar ve kilitle.
@@ -24,7 +24,7 @@ const ARM_MS = 600; // adım geçiş animasyonundan biraz uzun
 
 export type Quote = { collateral: bigint; premiumBps: number; installment: bigint; totalDue: bigint; fee: bigint };
 
-export function RequestForm({ acc, balance, onDone }: { acc: PrivateKeyAccount; balance?: bigint; onDone: () => void }) {
+export function RequestForm({ acc, balance, onDone }: { acc: Signer; balance?: bigint; onDone: () => void }) {
   const [amount, setAmount] = useState("0.5");
   const [nText, setNText] = useState("3");
   const [interval, setIv] = useState(60n);

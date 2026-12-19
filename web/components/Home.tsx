@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { parseEther } from "viem";
-import { useAccount, useSlot } from "@/lib/account";
+import { useSlot } from "@/lib/account";
 import { dur, KEFALET_ADDRESS, loadHome, mon, S, same, short, ZERO, type Loan } from "@/lib/kefalet";
 import { sendKefalet } from "@/lib/tx";
 import { useTx } from "@/lib/txStore";
 import { usePoll } from "@/lib/usePoll";
+import { useSigner, useWallet } from "@/lib/wallet";
 import { ErrorNote } from "./ErrorNote";
 import { itemV, listV, T } from "./motion";
 import { RequestForm } from "./RequestForm";
+import { ConnectPrompt } from "./Wallet";
 import { Chevron, Empty, LoanCard, Skeleton } from "./ui";
 
 export { StatusTag } from "./ui";
@@ -29,8 +31,12 @@ const isTab = (x: string | null): x is Tab => x === "al" || x === "kefil" || x =
 const GAS_BUFFER = parseEther("0.01");
 
 export function Home() {
-  const acc = useAccount();
-  const slot = useSlot();
+  const acc = useSigner();
+  const mode = useWallet()?.mode;
+  const burnerSlot = useSlot();
+  // MetaMask modunda rol yok (rol = bağlı hesap); burner'da kefil yuvası "Kefil ol"da açılır.
+  const slot = mode === "burner" ? burnerSlot : null;
+  const mmOff = mode === "metamask" && !acc && !!KEFALET_ADDRESS;
   const params = useSearchParams();
   const fromUrl = params.get("sekme");
   const [picked, setPicked] = useState<Tab | null>(null);
@@ -75,9 +81,10 @@ export function Home() {
       </>}
       al={acc && KEFALET_ADDRESS
         ? <RequestForm acc={acc} balance={data?.balance} onDone={() => { refresh(); setTab("kredilerim"); }} />
+        : mmOff ? <ConnectPrompt />
         : <Empty title="Talep formu henüz kapalı">Kontrat adresi ayarlanıp tarayıcı cüzdanı hazır olduğunda form burada açılır.</Empty>}
-      kefil={<OpenRequests items={open} loading={loading} balance={data?.balance} busyId={busyId} txBusy={txBusy} onFund={fund} onAsk={() => setTab("al")} />}
-      kredilerim={<MyLoans items={mine} me={acc?.address} loading={loading} onStart={() => setTab("al")} />}
+      kefil={mmOff ? <ConnectPrompt /> : <OpenRequests items={open} loading={loading} balance={data?.balance} busyId={busyId} txBusy={txBusy} onFund={fund} onAsk={() => setTab("al")} />}
+      kredilerim={mmOff ? <ConnectPrompt /> : <MyLoans items={mine} me={acc?.address} loading={loading} onStart={() => setTab("al")} />}
     />
   );
 }

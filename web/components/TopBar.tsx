@@ -1,29 +1,46 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ensureKey, exportKey, importKey, useAccount } from "@/lib/account";
+import { ensureKey, exportKey, importKey } from "@/lib/account";
 import { addrUrl, txUrl } from "@/lib/chain";
 import { KEFALET_ADDRESS, loadHome, mon, short, type Profile } from "@/lib/kefalet";
 import { usePoll } from "@/lib/usePoll";
+import { clearWalletError, useSigner, useWallet } from "@/lib/wallet";
 import { pickSlot, ROLE_LABEL, RoleSwitchView, useSlotInfo, type SlotInfo } from "./RoleSwitch";
 import { Sheet } from "./Sheet";
+import { MS_LABEL } from "./TxToast";
 import { average, useLedger, type LedgerEntry } from "./txLog";
 import { Mark, msFmt } from "./ui";
+import { ConnectButton, useBalance, WalletSection, wrongChain } from "./Wallet";
 
 export function TopBar() {
-  const info = useSlotInfo();
-  const acc = useAccount();
+  const w = useWallet();
+  const mm = w?.mode === "metamask";
+  const signer = useSigner();
+  const info = useSlotInfo(!mm);
+  const mmBal = useBalance(mm ? signer?.address : undefined);
   const log = useLedger();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   useEffect(() => { ensureKey(); }, []);
+  const section = w ? <WalletSection w={w} info={info} /> : undefined;
   return (
     <>
-      <TopBarView info={info} address={acc?.address} lastMs={log[0]?.ms} onOpen={() => setOpen(true)} />
+      <TopBarView info={info} address={signer?.address} lastMs={log[0]?.ms} onOpen={() => setOpen(true)}
+        roleLabel={mm ? (wrongChain(w) ? "Yanlış ağ" : signer ? "MetaMask" : "Bağlı değil") : undefined}
+        balance={mm ? mmBal : undefined}
+        action={mm && (!signer || wrongChain(w)) ? <ConnectButton className="btn-soft min-h-11 px-3 text-small" /> : undefined} />
       <Sheet open={open} onClose={close} label="Hesabın">
-        {acc && <AccountPanelLive address={acc.address} info={info} log={log} onClose={close} />}
+        {signer
+          ? <AccountPanelLive address={signer.address} info={info} log={log} onClose={close} section={section} burner={signer.mode === "burner"} />
+          : w && <AccountPanel info={info} log={log} onClose={close} section={section} />}
       </Sheet>
-      {info.warn && (
+      {w?.error && (
+        <button role="alert" className="note note-warn fixed left-3 right-3 top-16 z-30 text-left sm:left-auto sm:max-w-sm" onClick={clearWalletError}>
+          {w.error}
+        </button>
+      )}
+      {info.warn && !mm && (
         <button role="alert" className="note note-warn fixed left-3 right-3 top-16 z-30 text-left sm:left-auto sm:max-w-sm" onClick={info.dismissWarn}>
           Borçlu ve kefil adresi aynıydı; kefil hesabı yenilendi.
         </button>
@@ -32,8 +49,11 @@ export function TopBar() {
   );
 }
 
-export function TopBarView({ info, address, lastMs, onOpen }: { info: Pick<SlotInfo, "slot" | "bal">; address?: string; lastMs?: number; onOpen: () => void }) {
-  const bal = info.slot ? info.bal[info.slot] : undefined;
+export function TopBarView({ info, address, lastMs, onOpen, roleLabel, balance, action }: {
+  info: Pick<SlotInfo, "slot" | "bal">; address?: string; lastMs?: number; onOpen: () => void;
+  roleLabel?: string; balance?: bigint; action?: React.ReactNode; // MetaMask modu: etiket, bakiye, bağlan düğmesi
+}) {
+  const bal = roleLabel !== undefined ? balance : info.slot ? info.bal[info.slot] : undefined;
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-8">
@@ -47,10 +67,11 @@ export function TopBarView({ info, address, lastMs, onOpen }: { info: Pick<SlotI
             <span translate="no">Monad testnet</span>
             {lastMs !== undefined && <span className="hex text-accent">{msFmt.format(lastMs)} ms</span>}
           </button>
+          {action}
           <button onClick={onOpen} className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full border border-line-strong bg-surface py-1 pl-1.5 pr-3.5 transition-colors duration-150 hover:border-text-3 hover:bg-raised" aria-haspopup="dialog" aria-label="Hesabını aç">
             <Avatar address={address} />
             <span className="min-w-0 text-left leading-tight">
-              <span className="block text-small font-medium text-text">{info.slot ? ROLE_LABEL[info.slot] : "Hesap"}{lastMs !== undefined && <span className="hex ml-2 text-cap font-normal text-accent sm:hidden">{msFmt.format(lastMs)} ms</span>}</span>
+              <span className="block text-small font-medium text-text">{roleLabel ?? (info.slot ? ROLE_LABEL[info.slot] : "Hesap")}{lastMs !== undefined && <span className="hex ml-2 text-cap font-normal text-accent sm:hidden">{msFmt.format(lastMs)} ms</span>}</span>
               <span className="hex block truncate text-cap text-text-3">{bal !== undefined ? `${mon(bal)} MON` : address ? short(address) : "–"}</span>
             </span>
           </button>
@@ -67,18 +88,18 @@ function Avatar({ address }: { address?: string }) {
   return <span className="grid size-8 shrink-0 place-items-center rounded-full text-cap font-medium text-text" style={{ background: `hsl(210 10% ${tone}%)` }} aria-hidden>{address ? address.slice(2, 4).toUpperCase() : ""}</span>;
 }
 
-function AccountPanelLive({ address, info, log, onClose }: { address: string; info: SlotInfo; log: LedgerEntry[]; onClose: () => void }) {
+function AccountPanelLive({ address, info, log, onClose, section, burner }: { address: string; info: SlotInfo; log: LedgerEntry[]; onClose: () => void; section?: React.ReactNode; burner: boolean }) {
   const { data } = usePoll(KEFALET_ADDRESS ? () => loadHome(address as `0x${string}`) : null, KEFALET_ADDRESS ? address : "", 8000);
   const [msg, setMsg] = useState("");
   const [input, setInput] = useState("");
   const [shown, setShown] = useState(false);
   return (
     <AccountPanel
-      address={address} info={info} log={log} onClose={onClose}
-      balance={data?.balance ?? (info.slot ? info.bal[info.slot] : undefined)} profile={data?.profile} premiumBps={data?.premiumBps}
+      address={address} info={info} log={log} onClose={onClose} section={section}
+      balance={data?.balance ?? (burner && info.slot ? info.bal[info.slot] : undefined)} profile={data?.profile} premiumBps={data?.premiumBps}
       msg={msg}
       onCopy={() => { navigator.clipboard?.writeText(address); setMsg("Adres kopyalandı"); }}
-      keys={
+      keys={burner && (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             <button className="btn-quiet" aria-expanded={shown} onClick={() => setShown(!shown)}>{shown ? "Anahtarı gizle" : "Anahtarı dışa aktar"}</button>
@@ -103,13 +124,13 @@ function AccountPanelLive({ address, info, log, onClose }: { address: string; in
           </form>
           <p className="text-cap text-text-3">İçe aktarırsan şu anki {info.slot ? ROLE_LABEL[info.slot].toLowerCase() : ""} hesabının (<span className="hex">{short(address)}</span>) yerine geçer.</p>
         </div>
-      }
+      )}
     />
   );
 }
 
-export function AccountPanel({ address, info, log, balance, profile, premiumBps, msg, onCopy, onClose, keys }: {
-  address: string; info: Pick<SlotInfo, "slot" | "addr" | "bal" | "busy">; log: LedgerEntry[];
+export function AccountPanel({ address, info, log, balance, profile, premiumBps, msg, onCopy, onClose, keys, section }: {
+  address?: string; section?: React.ReactNode; info: Pick<SlotInfo, "slot" | "addr" | "bal" | "busy">; log: LedgerEntry[];
   balance?: bigint; profile?: Profile; premiumBps?: number; msg?: string; onCopy?: () => void; onClose?: () => void; keys?: React.ReactNode;
 }) {
   return (
@@ -123,12 +144,14 @@ export function AccountPanel({ address, info, log, balance, profile, premiumBps,
         )}
       </div>
 
-      <section className="space-y-3" aria-label="Rol">
-        <p className="text-small text-text-2">Demo için bu tarayıcıda iki hesap var. Borçlu talep açar, kefil parayı verir.</p>
-        <RoleSwitchView slot={info.slot} addr={info.addr} bal={info.bal} busy={info.busy} onPick={(s) => pickSlot(s, info.slot, info.busy)} />
-      </section>
+      {section ?? (
+        <section className="space-y-3" aria-label="Rol">
+          <p className="text-small text-text-2">Demo için bu tarayıcıda iki hesap var. Borçlu talep açar, kefil parayı verir.</p>
+          <RoleSwitchView slot={info.slot} addr={info.addr} bal={info.bal} busy={info.busy} onPick={(s) => pickSlot(s, info.slot, info.busy)} />
+        </section>
+      )}
 
-      <section aria-label="Cüzdan ve itibar">
+      {address && <section aria-label="Cüzdan ve itibar">
         <div className="flex items-start justify-between gap-3">
           <a className="hex link min-w-0 break-all text-small" href={addrUrl(address)} target="_blank" rel="noreferrer" translate="no">{address}</a>
           {onCopy && <button className="btn-quiet min-h-9 shrink-0 px-3" onClick={onCopy}>Kopyala</button>}
@@ -147,7 +170,7 @@ export function AccountPanel({ address, info, log, balance, profile, premiumBps,
             Bakiyen sıfır, işlem gönderemezsin. Yukarıdaki adrese test MON yükle: <a className="font-medium underline underline-offset-2" href="https://blitz.devnads.com" target="_blank" rel="noreferrer">blitz.devnads.com</a>
           </p>
         )}
-      </section>
+      </section>}
 
       <section aria-labelledby="defter">
         <div className="flex items-baseline justify-between gap-4">
@@ -161,7 +184,7 @@ export function AccountPanel({ address, info, log, balance, profile, premiumBps,
             {log.map((e) => (
               <li key={e.hash}>
                 <a href={txUrl(e.hash)} target="_blank" rel="noreferrer" className="grid min-h-11 grid-cols-[minmax(0,1fr)_64px_68px] items-center gap-3 text-small transition-colors duration-150 hover:text-text">
-                  <span className="truncate text-text-2">{e.label}</span>
+                  <span className="truncate text-text-2">{e.label}{e.mode && <span className="ml-2 text-cap text-text-3" title={MS_LABEL[e.mode]}>{e.mode === "metamask" ? "MetaMask" : "hızlı"}</span>}</span>
                   <span className="h-1 overflow-hidden rounded-full bg-line" aria-hidden>
                     <span className="block h-1 origin-left rounded-full bg-text-3" style={{ transform: `scaleX(${Math.min(e.ms, 1000) / 1000})` }} />
                   </span>

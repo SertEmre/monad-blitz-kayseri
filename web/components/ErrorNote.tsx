@@ -9,7 +9,7 @@ const RULES: [RegExp, string][] = [
 ];
 
 // lib/kefalet.ts humanError ve lib/tx.ts'in ürettiği bilinen Türkçe mesajların başlangıçları (güvenilir, olduğu gibi gösterilir).
-const TRUSTED = /^(Tutar tutmuyor:|Tutar, taksit sayısı|Bu kredi artık|Bunu yalnız borçlu|Kendine kefil|Bu talep belli bir kefile|Vade ve ek süre|En fazla 3 açık|Çekilecek bakiye|Transfer başarısız|Böyle bir kredi yok|Yetkin yok|İşlem çakıştı|Kontrat reddetti:|Bakiyen yetmiyor|Kontrat adresi ayarlanmadı)/;
+const TRUSTED = /^(Tutar tutmuyor:|Tutar, taksit sayısı|Bu kredi artık|Bunu yalnız borçlu|Kendine kefil|Bu talep belli bir kefile|Vade ve ek süre|En fazla 3 açık|Çekilecek bakiye|Transfer başarısız|Böyle bir kredi yok|Yetkin yok|İşlem çakıştı|Kontrat reddetti:|Bakiyen yetmiyor|Kontrat adresi ayarlanmadı|İşlem zincirde geri alındı|İşlemi MetaMask|MetaMask|Makbuz )/;
 
 export function friendly(raw: string, fallback: string): string {
   for (const [re, msg] of RULES) if (re.test(raw)) return msg;
