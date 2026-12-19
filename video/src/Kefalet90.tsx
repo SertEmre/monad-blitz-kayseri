@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, Audio, interpolate, staticFile } from "remotion";
 import { TransitionSeries, linearTiming, springTiming } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { slide } from "@remotion/transitions/slide";
@@ -28,5 +28,7 @@ export const Kefalet90: React.FC = () => (
       <TransitionSeries.Sequence durationInFrames={SCENES.outro}><Outro /></TransitionSeries.Sequence>
     </TransitionSeries>
     <Grain />
+    {/* Kullanıcının verdiği altlık müzik: 1.5 sn giriş, son 3 sn çıkış, ses 0.8 */}
+    <Audio src={staticFile("muzik/muzik.mp3")} volume={(f) => 0.8 * Math.min(interpolate(f, [0, 90], [0, 1], { extrapolateRight: "clamp" }), interpolate(f, [5220, 5400], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }))} />
   </AbsoluteFill>
 );
