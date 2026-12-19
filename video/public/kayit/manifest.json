@@ -1,0 +1,154 @@
+{
+  "baseUrl": "http://localhost:3005",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 2,
+  "recordedAt": "2026-12-19T13:09:18.116Z",
+  "shots": [
+    {
+      "id": "al-1",
+      "file": "kayit/al-1.png",
+      "click": {
+        "x": 924,
+        "y": 566,
+        "w": 83,
+        "h": 44
+      },
+      "focus": null
+    },
+    {
+      "id": "al-2",
+      "file": "kayit/al-2.png",
+      "click": {
+        "x": 924,
+        "y": 566,
+        "w": 83,
+        "h": 44
+      },
+      "focus": null
+    },
+    {
+      "id": "al-3",
+      "file": "kayit/al-3.png",
+      "click": {
+        "x": 924,
+        "y": 566,
+        "w": 83,
+        "h": 44
+      },
+      "focus": null
+    },
+    {
+      "id": "al-4",
+      "file": "kayit/al-4.png",
+      "click": {
+        "x": 788,
+        "y": 566,
+        "w": 219,
+        "h": 44
+      },
+      "focus": null
+    },
+    {
+      "id": "onay-bekliyor",
+      "file": "kayit/onay-bekliyor.png",
+      "click": null,
+      "focus": {
+        "x": 1101,
+        "y": 653,
+        "w": 96,
+        "h": 24
+      }
+    },
+    {
+      "id": "onay-tamam",
+      "file": "kayit/onay-tamam.png",
+      "click": null,
+      "focus": {
+        "x": 1057,
+        "y": 640,
+        "w": 338,
+        "h": 52
+      }
+    },
+    {
+      "id": "kefil",
+      "file": "kayit/kefil.png",
+      "click": {
+        "x": 961,
+        "y": 710,
+        "w": 58,
+        "h": 44
+      },
+      "focus": null
+    },
+    {
+      "id": "detay-talep",
+      "file": "kayit/detay-talep.png",
+      "click": {
+        "x": 400,
+        "y": 641,
+        "w": 105,
+        "h": 24
+      },
+      "focus": null
+    },
+    {
+      "id": "detay-sicil",
+      "file": "kayit/detay-sicil.png",
+      "click": {
+        "x": 400,
+        "y": 475,
+        "w": 247,
+        "h": 44
+      },
+      "focus": null
+    },
+    {
+      "id": "detay-borclu",
+      "file": "kayit/detay-borclu.png",
+      "click": {
+        "x": 622,
+        "y": 475,
+        "w": 203,
+        "h": 44
+      },
+      "focus": null
+    },
+    {
+      "id": "detay-odendi",
+      "file": "kayit/detay-odendi.png",
+      "click": null,
+      "focus": {
+        "x": 983,
+        "y": 199,
+        "w": 57,
+        "h": 20
+      }
+    },
+    {
+      "id": "kredilerim",
+      "file": "kayit/kredilerim.png",
+      "click": null,
+      "focus": {
+        "x": 585,
+        "y": 336,
+        "w": 120,
+        "h": 48
+      }
+    },
+    {
+      "id": "hesap",
+      "file": "kayit/hesap.png",
+      "click": null,
+      "focus": {
+        "x": 1012,
+        "y": 8,
+        "w": 420,
+        "h": 884
+      }
+    }
+  ]
+}
