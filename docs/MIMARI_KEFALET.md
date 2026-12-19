@@ -4,7 +4,7 @@ tags: [mimari, kefalet]
 # MİMARİ — Kefalet (v2, eleştiri sonrası, 19.12.2026 ~14:15)
 
 > **Durum: KESİN.** §3 (kontrat ABI) ve §8 (iş paketleri) sözleşmedir; contract-agent ve frontend-agent bununla paralel başlar. Değişiklik = commit mesajında `ABI BREAK` + şefe bildirim.
-> Kod dondurma **15:30**, kontrat dondurma **14:55**, freeze 16:30. Eleştiri: `docs/MIMARI_ELESTIRI.md` (23 bulgu).
+> Kod dondurma **15:30**, kontrat dondurma **14:55** (gerçekleşen: deploy 14:25, `0xa3f5…0bC9`), freeze 16:30. Eleştiri: `docs/MIMARI_ELESTIRI.md` (23 bulgu).
 
 ## v2 değişiklik özeti
 1. **Sybil freni:** aynı kefil–borçlu çiftinden en fazla **+1 itibar** (`repCredited` mapping); profilde `uniqueGuarantors` → UI "N farklı kefilden onay". Ek: borçlu başına **en çok 3 açık kredi** (`MAX_OPEN_LOANS`).
@@ -220,7 +220,7 @@ Kurulum: sol pencere **Borçlu**, sağ **Kefil** (ayrı profil). Kayıttan önce
 |---|---|---|---|
 | C0 (≤15 dk) | contract-agent (hesap2) | §3 tam imza + event + error + struct ile derlenen stub (gövdeler revert/0), export-abi (sıfır adres), commit | `forge build` yeşil; `contracts.ts`'te Kefalet ABI |
 | C1 | contract-agent | Gövdeler + testler | `forge test` yeşil |
-| C2 (≤14:55) | contract-agent | Deploy betiği (tek komut, `TREASURY_ADDRESS`, gas ×1.1) + Sourcify + export-abi gerçek adres + demo cüzdan fonlama betiği; 03_TESTNET_LOG | Verified adres, ölçüm satırları. **14:55 kontrat dondurma** |
+| C2 (≤14:55) | contract-agent | Deploy betiği (tek komut, `TREASURY_ADDRESS`, gas ×1.1) + Sourcify + export-abi gerçek adres + demo cüzdan fonlama betiği; 03_TESTNET_LOG | Verified adres, ölçüm satırları. **14:55 kontrat dondurma** (gerçekleşen: deploy 14:25, `0xa3f5…0bC9`) |
 | F1 | frontend-agent (hesap3) | §6: account.ts (içe/dışa aktar), 2 rota, quote, sicil kartı, sync tx + ms, multicall polling, hata eşleme | `npm run build` yeşil; C2 adresiyle testnette elle mutlu yol + temerrüt |
 | Q1 | qa-pitch-agent (agy2) | README (problem, neden zincir, adres, ölçüm, Disclosed Earlier Work, **Bilinen sınırlar**: §3.9 kaçış teşviki, Sybil, temerrüt sonrası onarım yok, MON/stabilcoin, anahtar tarayıcıda), VIDEO_SENARYOSU (§7), `scripts/e2e.ts` (mutlu yol + 30 sn aralıklı temerrüt) | e2e testnette yeşil |
 
@@ -239,7 +239,7 @@ C0 ve F1 aynı anda başlar (F1 ilk 15 dk arayüz iskeleti); Q1 README hemen, e2
 |---|---|
 | 14:15–14:30 | C0 stub + ABI · F1 iskelet · Q1 README |
 | 14:30–14:45 | C1 gövde + test · F1 ABI'ye bağlanır |
-| 14:45–14:55 | C2 deploy + verify + fonlama · **14:55 kontrat dondurma** |
+| 14:45–14:55 | C2 deploy + verify + fonlama · **14:55 kontrat dondurma** (gerçekleşen: deploy 14:25, `0xa3f5…0bC9`) |
 | 14:55–15:20 | F1 testnette uçtan uca, e2e, ölçümler, yalnız UI hata düzeltme |
 | 15:20–15:30 | #B hazırlığı, prova · **15:30 kod dondurma** |
 | 15:30–16:15 | Kayıt (≤3), repo public + push, form · **16:30 freeze** |
@@ -252,7 +252,7 @@ Asla kesilmez: talep → fon → tümünü öde → Repaid + itibar; temerrüt (
 ## 10. Riskler, varsayımlar
 
 **Riskler**
-- **R1 Zaman:** kontrat 14:55'te donar; sonrası redeploy (yeni adres + ABI + verify + #B) yapılmaz.
+- **R1 Zaman:** kontrat 14:55'te donar (gerçekleşen: deploy 14:25, `0xa3f5…0bC9`); sonrası redeploy (yeni adres + ABI + verify + #B) yapılmaz.
 - **R2 Ekonomi (§3.9):** kaçış kârlı; caydırıcı = sosyal bağ + açık sicil. Dürüstçe söylenir.
 - **R3 Reserve balance:** sonuç bekleniyor (§4 yer tutucu).
 - **R4 Özgünlük:** Union Finance / Goldfinch benzeri; fark tanıdık-kefil çerçevesi + itibarla düşen fiyat + okunabilir açık sicil.

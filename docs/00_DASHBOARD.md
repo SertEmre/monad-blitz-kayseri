@@ -31,7 +31,7 @@ tags: [dashboard, merkez]
 | 12:15 - 13:15 | Kontrat + test + deploy + Sourcify (öğleden hemen sonra testnet'te adres) | [ ] |
 | 13:00 - 15:30 | Web: giriş, tek ana aksiyon, relayer, tx→onay ms sayacı (paralel, kontrat adresi gelince bağlanır) | [ ] |
 | **14:00 kesme** | Çekirdek döngü (gerçek tx, ekranda sonuç) çalışmıyorsa kapsam kes, yeni özellik yok | [ ] |
-| 14:30 - 15:30 | `e2e.ts`, ölçüm, telefon/masaüstü testi, README, Vercel (opsiyonel, aşağıya bak) | [ ] |
+| 14:30 - 15:30 | `e2e.ts` (kesildi — canlı demo UI üzerinden, tx hash'leri README'de), ölçüm, telefon/masaüstü testi, README, Vercel (opsiyonel, aşağıya bak) | [ ] |
 | **15:30 KOD DONDURMA** | Bu saatten sonra yalnız hata düzeltmesi; yeni özellik/refactor yok | [ ] |
 | 15:30 - 15:50 | Video çekim ön koşul kontrolü, prova 1-2 | [ ] |
 | 15:50 - 16:15 | 90 sn kayıt (≤3 deneme), repo push, formu doldur | [ ] |
@@ -67,15 +67,17 @@ Detay: [[01_MIMARI_VE_AJANLAR]] · İşler: [[02_GOREV_PANOSU]]
 Seçilen fikir: ...
 
 ## Teslim kontrol listesi (16:30 freeze)
-- [ ] Public GitHub repo; commit geçmişi etkinlikte yazıldığını gösteriyor
+- [x] Public GitHub repo (GitHub 200); commit geçmişi etkinlikte yazıldığını gösteriyor
 - [ ] README: problem, 3 soru cevabı, kontrat adresi (MonadVision linkli), tx hash'leri, ölçümler, çalıştırma, bilinen sınırlar, **"Disclosed Earlier Work"** bölümü
-- [ ] Kontrat testnet'te kodlu (+ Sourcify doğrulaması iyi olur, zorunlu değil)
+- [x] Kontrat testnet'te kodlu + Sourcify exact_match
 - [ ] **≤90 sn** ekran kaydı: gerçek tx, kontrat adresi ekranda, tx→onay ms; slayt yok; bitmeyeni dürüst söyle
 - [ ] Video ve repo blitz.devnads.com'a yüklendi (teslim sırası = demo sırası, bu yüzden erken teslim at)
 - [ ] Başlıktaki iddia canlı çalışıyor (Honest pitch kapısı)
-- [ ] Relayer bakiyesi dolu (>=10 MON), sırlar sunucu tarafında, `.env` repoda yok
+- [x] ~~Relayer bakiyesi ≥10 MON / rate limit~~ geçersiz: relayer yok (bkz. MIMARI v2); `.env` repoda yok
 - [ ] Yedek çekim planı hazır (RPC çökerse: Ankr, önceden kaydedilmiş başarılı akış)
 - [ ] İsteğe bağlı (PDF'te şart değil): Vercel canlı URL, QR; zaman kalırsa. Video yerel çalışan uygulamayla da olur.
+
+**Eksikler:** video, canlı demo tx'leri (request/fund/repay/default), ms ölçümleri.
 
 ## Sabah teyit (PDF'ten doldurulanlar)
 - [x] Teslim biçimi: repo + testnet kontrat adresi + ≤90 sn video, blitz.devnads.com, freeze 16:30
