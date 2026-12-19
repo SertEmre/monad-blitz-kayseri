@@ -1,0 +1,12 @@
+{
+  "name": "monad-blitz-kayseri",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "export-abi": "tsx scripts/export-abi.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "viem": "^2.40.0"
+  }
+}

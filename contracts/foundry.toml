@@ -1,0 +1,19 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.24"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+# Monad ağ ailesi (Foundry >= 1.8): Monad gas fiyatlaması + precompile'lar.
+# CLI karşılığı: forge test --network monad (anahtar: network, 1.11.0 ile doğrulandı)
+network = "monad"
+
+[rpc_endpoints]
+monad_testnet = "https://testnet-rpc.monad.xyz"
+monad_testnet_ankr = "https://rpc.ankr.com/monad_testnet"
+
+# Sourcify doğrulama (etherscan bölümü kullanılmaz):
+# forge verify-contract <ADDR> src/Ping.sol:Ping --chain 10143 \
+#   --verifier sourcify --verifier-url https://sourcify-api-monad.blockvision.org/

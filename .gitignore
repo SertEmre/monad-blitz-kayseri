@@ -1,0 +1,25 @@
+# sırlar
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+**/.env.*.local
+.env*
+!.env.example
+!**/.env.example
+
+# bağımlılık / build
+node_modules
+.next
+out
+contracts/out
+contracts/cache
+contracts/lib/forge-std/.git
+# broadcast: deploy tx kayıtları (adres/hash) kanıt olarak commitlenir; yerel anvil (31337) hariç
+contracts/broadcast/*/31337
+contracts/broadcast/**/dry-run
+.vercel
+*.log
+.DS_Store
+.claude/worktrees
