@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "Claude-Solidity-Skills": {
+      "source": {
+        "source": "github",
+        "repo": "max-taylor/Claude-Solidity-Skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "solidity-skills@Claude-Solidity-Skills": true
+  }
+}
