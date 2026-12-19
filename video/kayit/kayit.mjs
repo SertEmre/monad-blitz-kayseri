@@ -44,6 +44,11 @@ for (const a of ADIMLAR) {
   await page.waitForTimeout(900); // giriş animasyonları otursun
   const click = await box(a.click, a.center);
   const focus = await box(a.focus);
+  // Önizlemede cüzdan bağlı değil: üst bardaki boş bakiyeyi örnek değerle göster (yalnız video kaydı).
+  await page.evaluate(() => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode()); ) if (/^\s*0 MON\s*$/.test(n.nodeValue ?? "")) n.nodeValue = "12,48 MON";
+  });
   await page.waitForTimeout(250);
   const file = `${a.id}.png`;
   await page.screenshot({ path: fileURLToPath(new URL(file, OUT)) });

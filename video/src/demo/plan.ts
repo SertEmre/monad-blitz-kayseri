@@ -17,7 +17,7 @@ export const clickPt = (id: string) => center(shot(id).click ?? shot(id).focus);
 export type Beat = { shot: string; from: number };
 export type Cam = { at: number; s: number; x: number; y: number; dur?: number };
 export type Way = { at: number; x: number; y: number; click?: number; dur?: number };
-export type Chapter = { from: number; n: string; title: string; sub: string };
+export type Chapter = { from: number; n: string; title: string; sub: string; key: string };
 
 export const BEATS: Beat[] = [
   { shot: "al-1", from: 0 },
@@ -78,9 +78,9 @@ export const WAYS: Way[] = [
 ];
 
 export const CHAPTERS: Chapter[] = [
-  { from: 0, n: "01", title: "Borçlu talep açar", sub: "Tutar, taksit, kefil. %15 teminat kontrata kilitlenir." },
-  { from: 770, n: "02", title: "Onay anı", sub: "İmza, gönderim, makbuz. Süre ekranda milisaniyeyle." },
-  { from: 1290, n: "03", title: "Kefil önce sicile bakar", sub: "İtibar, temerrüt, kaç farklı kefil: hepsi zincirden okunur." },
-  { from: 2010, n: "04", title: "Borçlu öder, itibarı artar", sub: "Tümünü öde: teminat geri döner, sonraki prim düşer." },
-  { from: 2610, n: "05", title: "Sicil herkese açık", sub: "Ödenmeyen kredi kalıcı kırmızı; teminatın %95'i kefile." },
+  { from: 0, n: "01", title: "Borçlu talep açar", sub: "Tutar, taksit, kefil. %15 teminat kontrata kilitlenir.", key: "%15" },
+  { from: 770, n: "02", title: "Onay anı", sub: "İmza, gönderim, makbuz. Süre ekranda milisaniyeyle.", key: "milisaniyeyle." },
+  { from: 1290, n: "03", title: "Kefil önce sicile bakar", sub: "İtibar, temerrüt, kaç farklı kefil: hepsi zincirden okunur.", key: "zincirden" },
+  { from: 2010, n: "04", title: "Borçlu öder, itibarı artar", sub: "Tümünü öde: teminat geri döner, sonraki prim düşer.", key: "düşer." },
+  { from: 2610, n: "05", title: "Sicil herkese açık", sub: "Ödenmeyen kredi kalıcı kırmızı; teminatın %95'i kefile.", key: "kırmızı;" },
 ];

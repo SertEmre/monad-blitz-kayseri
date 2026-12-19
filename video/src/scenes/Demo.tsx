@@ -7,7 +7,7 @@ import { UI_IS_PREVIEW } from "../config";
 import { C, mono } from "../theme";
 
 const VW = 1440, VH = 900; // ekran görüntüsü (CSS px)
-const WX = 240, WY = 52; // pencerenin kare içindeki yeri
+const WX = 700, WY = 190, WS = 0.79; // pencere sağda, küçültülmüş; sol sütun büyük bölüm başlığına ayrıldı
 const clampN = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
 const CAM_EASE = Easing.bezier(0.65, 0, 0.35, 1); // Screen Studio benzeri yumuşak gir-çık
 const CUR_EASE = Easing.bezier(0.22, 1, 0.36, 1); // imleç: hızlı çıkış, yumuşak varış
@@ -44,13 +44,20 @@ function cursorAt(f: number) {
 const CLICKS = WAYS.filter((w) => w.click !== undefined).map((w) => ({ at: w.click as number }));
 const beatAt = (f: number) => { let i = 0; while (i + 1 < BEATS.length && BEATS[i + 1].from <= f) i++; return i; };
 
-const Chapter: React.FC<{ n: string; title: string; sub: string; len: number }> = ({ n, title, sub, len }) => {
-  const num = useFadeUp(0, len - 16);
+const Chapter: React.FC<{ n: string; title: string; sub: string; k: string; len: number; idx: number; total: number }> = ({ n, title, sub, k, len, idx, total }) => {
+  const num = useFadeUp(0, len - 16, 30);
+  const bar = useFadeUp(6, len - 16);
   return (
-    <div style={{ position: "absolute", left: WX, top: WY + VH + 30, display: "flex", alignItems: "baseline", gap: 22 }}>
-      <span style={{ ...num, fontFamily: mono, fontSize: 22, color: C.accent }}>{n}</span>
-      <Words text={title} start={4} out={len - 18} size={32} stagger={3} />
-      <Words text={sub} start={14} out={len - 18} size={24} weight={400} color={C.text2} stagger={2} tracking="-0.01em" />
+    <div style={{ position: "absolute", left: 110, top: 300, width: 540 }}>
+      <div style={{ ...num, fontFamily: mono, fontSize: 30, color: C.accent, marginBottom: 22 }}>{n} <span style={{ color: C.text3 }}>/ 0{total}</span></div>
+      <Words text={title} start={4} out={len - 18} size={68} stagger={4} tracking="-0.035em" />
+      <div style={{ height: 26 }} />
+      <Words text={sub} start={18} out={len - 18} size={32} weight={400} color={C.text2} stagger={2} tracking="-0.015em" highlight={{ [k]: C.accent }} style={{ lineHeight: 1.3 }} />
+      <div style={{ ...bar, display: "flex", gap: 8, marginTop: 44 }}>
+        {Array.from({ length: total }).map((_, i) => (
+          <div key={i} style={{ width: i === idx ? 56 : 22, height: 6, borderRadius: 3, background: i <= idx ? C.accent : C.lineStrong, opacity: i < idx ? 0.45 : 1 }} />
+        ))}
+      </div>
     </div>
   );
 };
@@ -63,8 +70,11 @@ export const Demo: React.FC = () => {
   const cur = cursorAt(frame);
   const bi = beatAt(frame);
 
-  const enter = spring({ frame, fps, config: { damping: 200 }, durationInFrames: 60 });
-  const win = `perspective(2400px) translateY(${(1 - enter) * 90}px) rotateX(${(1 - enter) * 16}deg) scale(${0.9 + enter * 0.1})`;
+  const enter = spring({ frame, fps, config: { damping: 18, mass: 1.1 }, durationInFrames: 70 });
+  // bölüm değişiminde pencere hafifçe geri çekilip öne gelir (nefes alma)
+  let pulse = 0;
+  for (const c of CHAPTERS) { const d = frame - c.from; if (c.from > 0 && d >= 0 && d < 40) pulse = Math.sin((d / 40) * Math.PI) * 0.035; }
+  const win = `perspective(2600px) translateX(${(1 - enter) * 700}px) rotateY(${-6 - (1 - enter) * 28}deg) scale(${WS * (1 - pulse)})`;
 
   const tx = VW / 2 - cam.x * cam.s, ty = VH / 2 - cam.y * cam.s;
   const cx = (cur.x - cam.x) * cam.s + VW / 2 + Math.sin(frame / 37) * 1.2;
@@ -86,8 +96,8 @@ export const Demo: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ background: C.bg }}>
-      {UI_IS_PREVIEW && <div style={{ ...tag, position: "absolute", right: WX, top: 16, fontFamily: mono, fontSize: 17, color: C.text3 }}>arayüz önizlemesi · örnek veri</div>}
-      <div style={{ position: "absolute", left: WX, top: WY, width: VW, height: VH, transform: win, transformOrigin: "50% 100%" }}>
+      {UI_IS_PREVIEW && <div style={{ ...tag, position: "absolute", right: 78, top: 120, fontFamily: mono, fontSize: 22, color: C.text2 }}>arayüz önizlemesi · örnek veri</div>}
+      <div style={{ position: "absolute", left: WX, top: WY, width: VW, height: VH, transform: win, transformOrigin: "0% 0%" }}>
         <div style={{ position: "absolute", inset: 0, borderRadius: 18, boxShadow: "0 50px 120px rgba(0,0,0,0.6), 0 12px 30px rgba(0,0,0,0.4)" }} />
         <div style={{ position: "absolute", inset: 0, borderRadius: 18, overflow: "hidden", border: `1px solid ${C.lineStrong}`, background: C.bg }}>
           <div style={{ position: "absolute", left: 0, top: 0, width: VW, height: VH, transformOrigin: "0 0", transform: `translate(${tx}px, ${ty}px) scale(${cam.s})` }}>
@@ -108,7 +118,7 @@ export const Demo: React.FC = () => {
         const end = i + 1 < CHAPTERS.length ? CHAPTERS[i + 1].from : durationInFrames;
         return (
           <Sequence key={c.n} from={c.from} durationInFrames={end - c.from} layout="none">
-            <Chapter n={c.n} title={c.title} sub={c.sub} len={end - c.from} />
+            <Chapter n={c.n} title={c.title} sub={c.sub} k={c.key} len={end - c.from} idx={i} total={CHAPTERS.length} />
           </Sequence>
         );
       })}

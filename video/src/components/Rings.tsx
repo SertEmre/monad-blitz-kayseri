@@ -40,10 +40,14 @@ export const Rings: React.FC<{ lockAt?: number; mode?: "intro" | "outro"; yShift
   const spinA = (1 - p) * 2.4;
   const spinB = (1 - p) * -2.1;
 
-  const t = frame / durationInFrames;
-  const groupRotY = mode === "outro" ? interpolate(frame, [0, durationInFrames], [-0.25, 0.35]) : interpolate(t, [0, 1], [-0.65, 0.45], { easing: Easing.out(Easing.quad) });
-  const groupRotX = mode === "outro" ? 0.28 : interpolate(t, [0, 1], [0.45, 0.22]);
-  const z = mode === "outro" ? interpolate(frame, [0, durationInFrames], [9.5, 8.6]) : interpolate(frame, [0, durationInFrames], [9.2, 6.8], { easing: Easing.inOut(Easing.cubic) });
+  // Simetri: A halkası XY, B halkası XZ düzleminde; grup X ekseninde -45° dönünce iki halka kameraya
+  // AYNI açıyla bakar (eşit elips), Y dönüşü 0 etrafında küçük salınım: denge bozulmaz.
+  const settle = mode === "outro" ? 1 : p;
+  const groupRotX = -0.6 + (1 - settle) * 0.5; // -45° + kamera bakış açısı telafisi (göz ile eşitlendi)
+  const groupRotY = (1 - settle) * -0.6 + Math.sin(frame / 70) * 0.06;
+  const z = mode === "outro"
+    ? interpolate(frame, [0, 70, durationInFrames], [16, 9.2, 8.6], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) })
+    : interpolate(frame, [0, durationInFrames - 50, durationInFrames], [9.4, 7.0, 3.2], { easing: Easing.inOut(Easing.cubic) });
 
   return (
     <>
