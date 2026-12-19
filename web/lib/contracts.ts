@@ -45,7 +45,7 @@ export const contracts = /*JSON*/{
     ]
   },
   "Kefalet": {
-    "address": "0x0000000000000000000000000000000000000000",
+    "address": "0xa3f50a261e836b8572833429469203c4fcd00bc9",
     "abi": [
       {
         "type": "constructor",
