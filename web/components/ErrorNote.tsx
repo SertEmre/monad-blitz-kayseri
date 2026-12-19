@@ -29,8 +29,8 @@ export function ErrorNote({ raw, fallback = "Bir sorun oluştu, birazdan tekrar 
       <span>{msg}</span>
       {showRaw && oneLine && oneLine !== msg && (
         <details className="mt-1 text-xs opacity-80">
-          <summary className="cursor-pointer">Teknik ayrıntı</summary>
-          <code className="num mt-1 block truncate" title={oneLine}>{oneLine}</code>
+          <summary className="inline-flex min-h-6 cursor-pointer items-center underline decoration-dotted underline-offset-4">Teknik ayrıntı</summary>
+          <code className="hex mt-1 block truncate" title={oneLine}>{oneLine}</code>
         </details>
       )}
     </div>
